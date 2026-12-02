@@ -1,0 +1,52 @@
+{
+  "dataset": "synthetic-task12c",
+  "not_real_world": true,
+  "model": "real MiniLM embeddings + mocked Gemini text generation",
+  "recall_at_8": 1.0,
+  "precision_at_8": 1.0,
+  "citation_validity": true,
+  "insufficient_evidence_correct": true,
+  "cross_user_isolation": true,
+  "records": [
+    {
+      "id": "Q1",
+      "question": "How long are customer records retained?",
+      "expected_passage": "Customer records are retained for seven years after account closure.",
+      "retrieved": 1,
+      "relevant_retrieved": 1,
+      "answer_generated": true,
+      "insufficient_evidence": false,
+      "citations_valid": true
+    },
+    {
+      "id": "Q2",
+      "question": "Who can access customer records and how often is access reviewed?",
+      "expected_passage": "Access to customer records is limited to authorised staff and reviewed quarterly.",
+      "retrieved": 1,
+      "relevant_retrieved": 1,
+      "answer_generated": true,
+      "insufficient_evidence": false,
+      "citations_valid": true
+    },
+    {
+      "id": "Q3",
+      "question": "Within what timeframe must a security incident be reported?",
+      "expected_passage": "Security incidents must be reported to the response team within 24 hours.",
+      "retrieved": 1,
+      "relevant_retrieved": 1,
+      "answer_generated": false,
+      "insufficient_evidence": true,
+      "citations_valid": true
+    },
+    {
+      "id": "Q4",
+      "question": "What is the company holiday policy?",
+      "expected_passage": null,
+      "retrieved": 0,
+      "relevant_retrieved": 0,
+      "answer_generated": false,
+      "insufficient_evidence": true,
+      "citations_valid": true
+    }
+  ]
+}

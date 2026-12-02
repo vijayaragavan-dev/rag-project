@@ -1,0 +1,15 @@
+migration_files=8
+clean_apply_started=1
+clean_apply_rc=0
+vector_version=0.8.7
+suite_20_behaviour rc=0 ok=61 fail=0 error=0
+suite_30_structure rc=0 ok=35 fail=0 error=0
+suite_40_plan rc=0 ok=2 fail=0 error=0
+suite_r1_privilege rc=0 ok=2 fail=0 error=0
+assertions_ok=100 assertions_fail=0 sql_errors=0
+rerun_probe_started=1
+rerun_prepare_rc=0
+failure_injection_started=1
+failure_tables pre_rc=0 rc=3 tables=0 roles=2 vector=1 public_usage=t
+failure_grants pre_rc=0 rc=3 grants_before=0 grants=0 default_acls_before=0 default_acls=0 tables=4 policies=16
+overall=PASS

@@ -1,0 +1,5 @@
+Northwind Retention Note
+
+Customer records are retained for seven years after account closure.
+
+Access to customer records is limited to authorised staff and reviewed quarterly.

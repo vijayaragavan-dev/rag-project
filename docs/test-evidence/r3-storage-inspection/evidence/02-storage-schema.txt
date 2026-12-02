@@ -1,0 +1,201 @@
+# R3 Stage 1 evidence — 02-storage-schema.txt
+
+### schemas
+SQL:
+select
+          n.nspname as schema_name,
+          pg_get_userbyid(n.nspowner) as owner,
+          n.nspacl::text as acl
+        from pg_namespace n
+        where n.nspname in ('public', 'auth', 'storage', 'extensions')
+        order by n.nspname
+rows=4
+{"schema_name": "auth", "owner": "supabase_admin", "acl": "{supabase_admin=UC/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin,supabase_auth_admin=UC/supabase_admin,dashboard_user=UC/supabase_admin,postgres=U/supabase_admin}"}
+{"schema_name": "extensions", "owner": "postgres", "acl": "{postgres=UC/postgres,anon=U/postgres,authenticated=U/postgres,service_role=U/postgres,dashboard_user=UC/postgres}"}
+{"schema_name": "public", "owner": "pg_database_owner", "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}"}
+{"schema_name": "storage", "owner": "supabase_admin", "acl": "{supabase_admin=UC/supabase_admin,postgres=U*/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin,supabase_storage_admin=U*C*/supabase_admin,dashboard_user=UC/supabase_admin}"}
+
+### storage_relations
+SQL:
+select
+          c.relname as relation_name,
+          c.relkind as relation_kind,
+          pg_get_userbyid(c.relowner) as owner,
+          c.relrowsecurity as rls_enabled,
+          c.relforcerowsecurity as rls_forced,
+          c.relacl::text as acl
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'storage'
+          and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        order by c.relkind, c.relname
+rows=10
+{"relation_name": "bucket_lifecycle_states", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=arwdDxtm/supabase_storage_admin,service_role=arwdDxtm/supabase_storage_admin,postgres=r/supabase_storage_admin}"}
+{"relation_name": "buckets", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=a*r*w*d*D*x*t*m*/supabase_storage_admin,service_role=arwdDxtm/supabase_storage_admin,authenticated=arwd/supabase_storage_admin,anon=arwd/supabase_storage_admin,postgres=a*r*w*d*D*x*t*m*/supabase_storage_admin}"}
+{"relation_name": "buckets_analytics", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=arwdDxtm/supabase_storage_admin,service_role=arwdDxtm/supabase_storage_admin,authenticated=arwd/supabase_storage_admin,anon=arwd/supabase_storage_admin}"}
+{"relation_name": "buckets_vectors", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=arwdDxtm/supabase_storage_admin,service_role=r/supabase_storage_admin,anon=r/supabase_storage_admin,authenticated=r/supabase_storage_admin}"}
+{"relation_name": "lifecycle_abandoned_artifacts", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=arwdDxtm/supabase_storage_admin,service_role=arwdDxtm/supabase_storage_admin,postgres=r/supabase_storage_admin}"}
+{"relation_name": "migrations", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": null}
+{"relation_name": "objects", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=a*r*w*d*D*x*t*m*/supabase_storage_admin,service_role=arwdDxtm/supabase_storage_admin,authenticated=arwd/supabase_storage_admin,anon=arwd/supabase_storage_admin,postgres=a*r*w*d*D*x*t*m*/supabase_storage_admin}"}
+{"relation_name": "s3_multipart_uploads", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=arwdDxtm/supabase_storage_admin,service_role=arwdDxtm/supabase_storage_admin,authenticated=r/supabase_storage_admin,anon=r/supabase_storage_admin}"}
+{"relation_name": "s3_multipart_uploads_parts", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=arwdDxtm/supabase_storage_admin,service_role=arwdDxtm/supabase_storage_admin,authenticated=r/supabase_storage_admin,anon=r/supabase_storage_admin}"}
+{"relation_name": "vector_indexes", "relation_kind": "r", "owner": "supabase_storage_admin", "rls_enabled": true, "rls_forced": false, "acl": "{supabase_storage_admin=arwdDxtm/supabase_storage_admin,service_role=r/supabase_storage_admin,anon=r/supabase_storage_admin,authenticated=r/supabase_storage_admin}"}
+
+### rls_status
+SQL:
+select
+          n.nspname as schema_name,
+          c.relname as table_name,
+          c.relrowsecurity as rls_enabled,
+          c.relforcerowsecurity as rls_forced,
+          pg_get_userbyid(c.relowner) as owner
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'storage'
+          and c.relkind in ('r', 'p')
+        order by c.relname
+rows=10
+{"schema_name": "storage", "table_name": "bucket_lifecycle_states", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "buckets", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "buckets_analytics", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "buckets_vectors", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "lifecycle_abandoned_artifacts", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "migrations", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "objects", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "s3_multipart_uploads", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "s3_multipart_uploads_parts", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+{"schema_name": "storage", "table_name": "vector_indexes", "rls_enabled": true, "rls_forced": false, "owner": "supabase_storage_admin"}
+
+### storage_columns_objects_buckets
+SQL:
+select
+          table_name,
+          ordinal_position,
+          column_name,
+          data_type,
+          udt_schema,
+          udt_name,
+          is_nullable,
+          column_default,
+          is_identity,
+          is_generated
+        from information_schema.columns
+        where table_schema = 'storage'
+          and table_name in ('objects', 'buckets')
+        order by table_name, ordinal_position
+rows=29
+{"table_name": "buckets", "ordinal_position": 1, "column_name": "id", "data_type": "text", "udt_schema": "pg_catalog", "udt_name": "text", "is_nullable": "NO", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 2, "column_name": "name", "data_type": "text", "udt_schema": "pg_catalog", "udt_name": "text", "is_nullable": "NO", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 3, "column_name": "owner", "data_type": "uuid", "udt_schema": "pg_catalog", "udt_name": "uuid", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 4, "column_name": "created_at", "data_type": "timestamp with time zone", "udt_schema": "pg_catalog", "udt_name": "timestamptz", "is_nullable": "YES", "column_default": "now()", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 5, "column_name": "updated_at", "data_type": "timestamp with time zone", "udt_schema": "pg_catalog", "udt_name": "timestamptz", "is_nullable": "YES", "column_default": "now()", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 6, "column_name": "public", "data_type": "boolean", "udt_schema": "pg_catalog", "udt_name": "bool", "is_nullable": "YES", "column_default": "false", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 7, "column_name": "avif_autodetection", "data_type": "boolean", "udt_schema": "pg_catalog", "udt_name": "bool", "is_nullable": "YES", "column_default": "false", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 8, "column_name": "file_size_limit", "data_type": "bigint", "udt_schema": "pg_catalog", "udt_name": "int8", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 9, "column_name": "allowed_mime_types", "data_type": "ARRAY", "udt_schema": "pg_catalog", "udt_name": "_text", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 10, "column_name": "owner_id", "data_type": "text", "udt_schema": "pg_catalog", "udt_name": "text", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 11, "column_name": "type", "data_type": "USER-DEFINED", "udt_schema": "storage", "udt_name": "buckettype", "is_nullable": "NO", "column_default": "'STANDARD'::storage.buckettype", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 12, "column_name": "versioning_status", "data_type": "text", "udt_schema": "pg_catalog", "udt_name": "text", "is_nullable": "NO", "column_default": "'DISABLED'::text", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 13, "column_name": "lifecycle_configuration", "data_type": "jsonb", "udt_schema": "pg_catalog", "udt_name": "jsonb", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "buckets", "ordinal_position": 14, "column_name": "lifecycle_configuration_generation", "data_type": "uuid", "udt_schema": "pg_catalog", "udt_name": "uuid", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 1, "column_name": "id", "data_type": "uuid", "udt_schema": "pg_catalog", "udt_name": "uuid", "is_nullable": "NO", "column_default": "gen_random_uuid()", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 2, "column_name": "bucket_id", "data_type": "text", "udt_schema": "pg_catalog", "udt_name": "text", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 3, "column_name": "name", "data_type": "text", "udt_schema": "pg_catalog", "udt_name": "text", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 4, "column_name": "owner", "data_type": "uuid", "udt_schema": "pg_catalog", "udt_name": "uuid", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 5, "column_name": "created_at", "data_type": "timestamp with time zone", "udt_schema": "pg_catalog", "udt_name": "timestamptz", "is_nullable": "YES", "column_default": "now()", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 6, "column_name": "updated_at", "data_type": "timestamp with time zone", "udt_schema": "pg_catalog", "udt_name": "timestamptz", "is_nullable": "YES", "column_default": "now()", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 7, "column_name": "last_accessed_at", "data_type": "timestamp with time zone", "udt_schema": "pg_catalog", "udt_name": "timestamptz", "is_nullable": "YES", "column_default": "now()", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 8, "column_name": "metadata", "data_type": "jsonb", "udt_schema": "pg_catalog", "udt_name": "jsonb", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 9, "column_name": "path_tokens", "data_type": "ARRAY", "udt_schema": "pg_catalog", "udt_name": "_text", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "ALWAYS"}
+{"table_name": "objects", "ordinal_position": 10, "column_name": "version", "data_type": "text", "udt_schema": "pg_catalog", "udt_name": "text", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 11, "column_name": "owner_id", "data_type": "text", "udt_schema": "pg_catalog", "udt_name": "text", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 12, "column_name": "user_metadata", "data_type": "jsonb", "udt_schema": "pg_catalog", "udt_name": "jsonb", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 13, "column_name": "archived_at", "data_type": "timestamp with time zone", "udt_schema": "pg_catalog", "udt_name": "timestamptz", "is_nullable": "YES", "column_default": null, "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 14, "column_name": "is_delete_marker", "data_type": "boolean", "udt_schema": "pg_catalog", "udt_name": "bool", "is_nullable": "NO", "column_default": "false", "is_identity": "NO", "is_generated": "NEVER"}
+{"table_name": "objects", "ordinal_position": 15, "column_name": "is_versioned", "data_type": "boolean", "udt_schema": "pg_catalog", "udt_name": "bool", "is_nullable": "NO", "column_default": "false", "is_identity": "NO", "is_generated": "NEVER"}
+
+### storage_constraints
+SQL:
+select
+          conrelid::regclass::text as table_name,
+          conname,
+          contype,
+          pg_get_constraintdef(oid) as definition,
+          condeferrable,
+          condeferred
+        from pg_constraint
+        where conrelid in ('storage.objects'::regclass, 'storage.buckets'::regclass)
+        order by table_name, conname
+rows=8
+{"table_name": "storage.buckets", "conname": "buckets_lifecycle_configuration_pair_check", "contype": "c", "definition": "CHECK (((lifecycle_configuration IS NULL) = (lifecycle_configuration_generation IS NULL)))", "condeferrable": false, "condeferred": false}
+{"table_name": "storage.buckets", "conname": "buckets_lifecycle_configuration_shape_check", "contype": "c", "definition": "CHECK (((lifecycle_configuration IS NULL) OR ((jsonb_typeof(lifecycle_configuration) = 'object'::text) AND (lifecycle_configuration ? 'rules'::text) AND\nCASE\n    WHEN (jsonb_typeof((lifecycle_configuration -> 'rules'::text)) = 'array'::text) THEN ((jsonb_array_length((lifecycle_configuration -> 'rules'::text)) >= 1) AND (jsonb_array_length((lifecycle_configuration -> 'rules'::text)) <= 1000))\n    ELSE false\nEND)))", "condeferrable": false, "condeferred": false}
+{"table_name": "storage.buckets", "conname": "buckets_lifecycle_configuration_standard_only_check", "contype": "c", "definition": "CHECK (((type = 'STANDARD'::storage.buckettype) OR ((lifecycle_configuration IS NULL) AND (lifecycle_configuration_generation IS NULL))))", "condeferrable": false, "condeferred": false}
+{"table_name": "storage.buckets", "conname": "buckets_pkey", "contype": "p", "definition": "PRIMARY KEY (id)", "condeferrable": false, "condeferred": false}
+{"table_name": "storage.buckets", "conname": "buckets_versioning_standard_only_check", "contype": "c", "definition": "CHECK (((type = 'STANDARD'::storage.buckettype) OR (versioning_status = 'DISABLED'::text)))", "condeferrable": false, "condeferred": false}
+{"table_name": "storage.buckets", "conname": "buckets_versioning_status_check", "contype": "c", "definition": "CHECK ((versioning_status = ANY (ARRAY['DISABLED'::text, 'ENABLED'::text, 'SUSPENDED'::text])))", "condeferrable": false, "condeferred": false}
+{"table_name": "storage.objects", "conname": "objects_bucketId_fkey", "contype": "f", "definition": "FOREIGN KEY (bucket_id) REFERENCES storage.buckets(id)", "condeferrable": false, "condeferred": false}
+{"table_name": "storage.objects", "conname": "objects_pkey", "contype": "p", "definition": "PRIMARY KEY (id)", "condeferrable": false, "condeferred": false}
+
+### storage_indexes
+SQL:
+select tablename, indexname, indexdef
+        from pg_indexes
+        where schemaname = 'storage'
+          and tablename in ('objects', 'buckets')
+        order by tablename, indexname
+rows=12
+{"tablename": "buckets", "indexname": "bname", "indexdef": "CREATE UNIQUE INDEX bname ON storage.buckets USING btree (name)"}
+{"tablename": "buckets", "indexname": "buckets_pkey", "indexdef": "CREATE UNIQUE INDEX buckets_pkey ON storage.buckets USING btree (id)"}
+{"tablename": "objects", "indexname": "idx_objects_bucket_id_name", "indexdef": "CREATE INDEX idx_objects_bucket_id_name ON storage.objects USING btree (bucket_id, name COLLATE \"C\")"}
+{"tablename": "objects", "indexname": "idx_objects_bucket_id_name_lower", "indexdef": "CREATE INDEX idx_objects_bucket_id_name_lower ON storage.objects USING btree (bucket_id, lower(name) COLLATE \"C\")"}
+{"tablename": "objects", "indexname": "idx_objects_current_version", "indexdef": "CREATE UNIQUE INDEX idx_objects_current_version ON storage.objects USING btree (bucket_id, name COLLATE \"C\") WHERE (archived_at IS NULL)"}
+{"tablename": "objects", "indexname": "idx_objects_delete_markers", "indexdef": "CREATE INDEX idx_objects_delete_markers ON storage.objects USING btree (bucket_id, name COLLATE \"C\") WHERE is_delete_marker"}
+{"tablename": "objects", "indexname": "idx_objects_null_version", "indexdef": "CREATE UNIQUE INDEX idx_objects_null_version ON storage.objects USING btree (bucket_id, name COLLATE \"C\") WHERE (NOT is_versioned)"}
+{"tablename": "objects", "indexname": "name_prefix_search", "indexdef": "CREATE INDEX name_prefix_search ON storage.objects USING btree (name text_pattern_ops)"}
+{"tablename": "objects", "indexname": "objects_archived_due_idx", "indexdef": "CREATE INDEX objects_archived_due_idx ON storage.objects USING btree (bucket_id, archived_at, name COLLATE \"C\") INCLUDE (id, version, is_delete_marker) WHERE (archived_at IS NOT NULL)"}
+{"tablename": "objects", "indexname": "objects_archived_order_uq", "indexdef": "CREATE UNIQUE INDEX objects_archived_order_uq ON storage.objects USING btree (bucket_id, name COLLATE \"C\", archived_at) WHERE (archived_at IS NOT NULL)"}
+{"tablename": "objects", "indexname": "objects_bucket_id_name_version_key", "indexdef": "CREATE UNIQUE INDEX objects_bucket_id_name_version_key ON storage.objects USING btree (bucket_id, name COLLATE \"C\", version) NULLS NOT DISTINCT"}
+{"tablename": "objects", "indexname": "objects_pkey", "indexdef": "CREATE UNIQUE INDEX objects_pkey ON storage.objects USING btree (id)"}
+
+### storage_triggers
+SQL:
+select
+          c.relname as table_name,
+          t.tgname as trigger_name,
+          pg_get_triggerdef(t.oid) as definition,
+          t.tgenabled as enabled,
+          pg_get_userbyid(p.proowner) as function_owner,
+          p.prosecdef as security_definer,
+          p.proconfig::text as config,
+          p.proacl::text as acl
+        from pg_trigger t
+        join pg_class c on c.oid = t.tgrelid
+        join pg_namespace n on n.oid = c.relnamespace
+        join pg_proc p on p.oid = t.tgfoid
+        where n.nspname = 'storage'
+          and c.relname in ('objects', 'buckets')
+          and not t.tgisinternal
+        order by c.relname, t.tgname
+rows=11
+{"table_name": "buckets", "trigger_name": "enforce_bucket_name_length_trigger", "definition": "CREATE TRIGGER enforce_bucket_name_length_trigger BEFORE INSERT OR UPDATE OF name ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_name_length()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": false, "config": null, "acl": null}
+{"table_name": "buckets", "trigger_name": "enforce_versioning_status_transition", "definition": "CREATE TRIGGER enforce_versioning_status_transition BEFORE UPDATE OF versioning_status ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_versioning_status_transition()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": false, "config": null, "acl": null}
+{"table_name": "buckets", "trigger_name": "protect_active_lifecycle_states", "definition": "CREATE TRIGGER protect_active_lifecycle_states BEFORE DELETE ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_active_lifecycle_states()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": true, "config": "{search_path=pg_catalog}", "acl": "{supabase_storage_admin=X/supabase_storage_admin}"}
+{"table_name": "buckets", "trigger_name": "protect_bucket_control_insert", "definition": "CREATE TRIGGER protect_bucket_control_insert BEFORE INSERT ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns('service_role')", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": false, "config": "{search_path=pg_catalog}", "acl": null}
+{"table_name": "buckets", "trigger_name": "protect_bucket_control_update", "definition": "CREATE TRIGGER protect_bucket_control_update BEFORE UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": false, "config": "{search_path=pg_catalog}", "acl": null}
+{"table_name": "buckets", "trigger_name": "protect_bucket_control_update_role", "definition": "CREATE TRIGGER protect_bucket_control_update_role AFTER UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_lifecycle_service_role('service_role')", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": false, "config": "{search_path=pg_catalog}", "acl": null}
+{"table_name": "buckets", "trigger_name": "protect_buckets_delete", "definition": "CREATE TRIGGER protect_buckets_delete BEFORE DELETE ON storage.buckets FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": false, "config": null, "acl": null}
+{"table_name": "buckets", "trigger_name": "wake_lifecycle_on_policy_write", "definition": "CREATE TRIGGER wake_lifecycle_on_policy_write AFTER INSERT OR UPDATE OF lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.wake_lifecycle_state()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": true, "config": "{search_path=pg_catalog}", "acl": "{supabase_storage_admin=X/supabase_storage_admin}"}
+{"table_name": "buckets", "trigger_name": "wake_lifecycle_on_versioning_enable", "definition": "CREATE TRIGGER wake_lifecycle_on_versioning_enable AFTER UPDATE OF versioning_status ON storage.buckets FOR EACH ROW WHEN ((new.lifecycle_configuration IS NOT NULL)) EXECUTE FUNCTION storage.wake_lifecycle_state()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": true, "config": "{search_path=pg_catalog}", "acl": "{supabase_storage_admin=X/supabase_storage_admin}"}
+{"table_name": "objects", "trigger_name": "protect_objects_delete", "definition": "CREATE TRIGGER protect_objects_delete BEFORE DELETE ON storage.objects FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": false, "config": null, "acl": null}
+{"table_name": "objects", "trigger_name": "update_objects_updated_at", "definition": "CREATE TRIGGER update_objects_updated_at BEFORE UPDATE ON storage.objects FOR EACH ROW EXECUTE FUNCTION storage.update_updated_at_column()", "enabled": "O", "function_owner": "supabase_storage_admin", "security_definer": false, "config": null, "acl": null}
+
+### storage_rules
+SQL:
+select c.relname as table_name, r.rulename, pg_get_ruledef(r.oid) as definition
+        from pg_rewrite r
+        join pg_class c on c.oid = r.ev_class
+        join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'storage'
+          and c.relname in ('objects', 'buckets')
+        order by c.relname, r.rulename
+rows=0

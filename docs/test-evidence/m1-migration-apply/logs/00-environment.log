@@ -1,0 +1,20 @@
+R2 migration evidence run
+utc=2026-12-01T08:40:37Z
+kernel=Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+psql (PostgreSQL) 17.12 (Debian 17.12-1.pgdg12+1)
+PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+170012
+--- input hashes (sha256) ---
+3c1f23daa5022162786808792b59acfa6ced9c5bc1b9eb5b279abf67c84ebfc4  /repo/supabase/migrations/20261128120000_extensions_and_roles.sql
+07c295748bace81eb0500f02b9d30f8038f042a5eb9c12df99499a853f2ed45b  /repo/supabase/migrations/20261128120100_tables.sql
+1fdc8d77d37578009958bbff69dbf646dda17613d40834e3c8c9a39a59c93e89  /repo/supabase/migrations/20261128120200_functions_triggers.sql
+a419579d004f6b99234d7270cbdcb943c8d0dcabb5eaf3a6723ed6679f5ccd35  /repo/supabase/migrations/20261128120300_indexes.sql
+0730bbe45fa212240de516e8d04070caf95e885bdfe81ef38495ae6d9fd09757  /repo/supabase/migrations/20261128120400_rls_policies.sql
+fe6c9a66418a3df6784dbfa91349b6933ebc2c07a8679198d787cca865e166d2  /repo/supabase/migrations/20261128120500_grants.sql
+a764950c6ae9745fdf59c3fda3194bee5a7f9e39240b788d4bbb3da7048a7376  /repo/supabase/migrations/20261128120600_match_document_chunks.sql
+cd5b7d7fad2b532a3417e3323627045b777a1959ba5e7862b316ddfad5d92f12  /repo/supabase/migrations/20261128120700_storage.sql
+a9caed4c80da3a83b25eb87089662e912d6e9c9bf9be31c3b039a99b5d497622  /repo/supabase/tests/r1_auth_uid_privilege.sql
+7b202cda330910694fcdbc58f59ae7fa0c3408c4579f573944fbf72ac798d1af  /repo/docs/test-evidence/m1-migration-apply/sql/00_stubs.sql
+cad2ce6f2b65dce3a84e3b42002af223189e61c714e4fc2357aa3c59733b9873  /repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql
+922bf0697b1105e83f6b2228067e36036aea429f7463a27303164cbae6c77b5c  /repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql
+e46ca83283031c18a20430b8c4a15f7ed3d09a56485ef16f299b577babc93806  /repo/docs/test-evidence/m1-migration-apply/sql/40_plan.sql

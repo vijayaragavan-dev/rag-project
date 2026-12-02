@@ -1,0 +1,854 @@
+Pager usage is off.
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+INSERT 0 2
+INSERT 0 1
+BEGIN
+ set_config 
+------------
+ 
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:77: NOTICE:  ok: accessor returns null when both claims are empty
+ test_assert 
+-------------
+ 
+(1 row)
+
+              set_config              
+--------------------------------------
+ 11111111-1111-4111-8111-111111111111
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:83: NOTICE:  ok: accessor reads request.jwt.claim.sub
+ test_assert 
+-------------
+ 
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:90: NOTICE:  ok: accessor falls back to request.jwt.claims->>sub
+ test_assert 
+-------------
+ 
+(1 row)
+
+              set_config              
+--------------------------------------
+ 11111111-1111-4111-8111-111111111111
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:96: NOTICE:  ok: legacy claim wins when both keys are set
+ test_assert 
+-------------
+ 
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+        set_config        
+--------------------------
+ {"role":"authenticated"}
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:102: NOTICE:  ok: accessor returns null when claims carry no sub
+ test_assert 
+-------------
+ 
+(1 row)
+
+      set_config      
+----------------------
+ {"sub":"not-a-uuid"}
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:107: NOTICE:  ok: accessor rejects a malformed UUID in the JSON claim (sqlstate 22P02)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+ set_config 
+------------
+ not-a-uuid
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:113: NOTICE:  ok: accessor rejects a malformed UUID in the legacy claim (sqlstate 22P02)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+COMMIT
+BEGIN
+SET
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:119: NOTICE:  ok: session runs as app_worker
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:123: NOTICE:  ok: worker cannot see a document that does not exist yet
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:130: NOTICE:  ok: worker cannot execute the retrieval function (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+UPDATE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:150: NOTICE:  ok: worker claim moved pending -> processing
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:153: NOTICE:  ok: worker claim incremented ingestion_attempts to 1
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:158: NOTICE:  ok: worker without owner claims sees no chunks
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:166: NOTICE:  ok: worker without owner claims cannot insert a chunk (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+COMMIT
+BEGIN
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+INSERT 0 2
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:188: NOTICE:  ok: worker with owner claims inserted two chunks
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:202: NOTICE:  ok: stale fence (attempts=2) finalizes zero rows
+DO
+UPDATE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:212: NOTICE:  ok: matching fence finalizes to ready
+ test_assert 
+-------------
+ 
+(1 row)
+
+COMMIT
+CREATE FUNCTION
+BEGIN
+REVOKE
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:235: NOTICE:  ok: app_user holds no USAGE on schema auth
+ test_assert 
+-------------
+ 
+(1 row)
+
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:242: NOTICE:  ok: accessor executes without USAGE on schema auth
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:245: NOTICE:  ok: RLS policy evaluation works without USAGE on schema auth
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:249: NOTICE:  ok: retrieval executes without USAGE on schema auth
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:252: NOTICE:  ok: a PL/pgSQL wrapper can call the accessor without USAGE on schema auth
+ test_assert 
+-------------
+ 
+(1 row)
+
+ROLLBACK
+DROP FUNCTION
+BEGIN
+INSERT 0 1
+INSERT 0 1
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:282: NOTICE:  ok: a pending document's chunk is excluded from retrieval
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:287: NOTICE:  ok: the document filter cannot surface an unready document
+ test_assert 
+-------------
+ 
+(1 row)
+
+ROLLBACK
+BEGIN
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:295: NOTICE:  ok: session runs as app_user
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:299: NOTICE:  ok: owner sees exactly one document
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:302: NOTICE:  ok: owner sees two chunks
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:306: NOTICE:  ok: retrieval returns both ready chunks above threshold 0
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:310: NOTICE:  ok: threshold 0.9 keeps only the nearest chunk
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:314: NOTICE:  ok: nearest chunk scores 1.0
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:319: NOTICE:  ok: document filter accepts the owned document
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:324: NOTICE:  ok: document filter on a foreign id yields zero rows
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:328: NOTICE:  ok: retrieval honors a top-k of 1
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:333: NOTICE:  ok: retrieval with a mismatched p_user_id fails closed (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:337: NOTICE:  ok: retrieval with a null match_count raises 22004 (sqlstate 22004)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:341: NOTICE:  ok: retrieval with an out-of-range threshold raises 22023 (sqlstate 22023)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:346: NOTICE:  ok: request role cannot rewrite storage_path (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:349: NOTICE:  ok: request role cannot rewrite content_hash (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+INSERT 0 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:363: NOTICE:  ok: request role inserts its own document as pending
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:366: NOTICE:  ok: request role cannot move a pending document to processing (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:374: NOTICE:  ok: request role cannot insert a chunk (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+INSERT 0 1
+INSERT 0 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:393: NOTICE:  ok: valid assistant message with one citation inserts
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:402: NOTICE:  ok: citation score above 1 is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:411: NOTICE:  ok: citation with an unknown key is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:418: NOTICE:  ok: user message cannot carry citations (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:424: NOTICE:  ok: citation score cannot change after insert (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:428: NOTICE:  ok: request role cannot rewrite message content (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+COMMIT
+BEGIN
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:438: NOTICE:  ok: second user sees none of the first user's documents
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:442: NOTICE:  ok: second user retrieves none of the first user's chunks
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:445: NOTICE:  ok: second user sees none of the first user's messages
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:453: NOTICE:  ok: second user cannot update the first user's message
+DO
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:460: NOTICE:  ok: second user cannot insert a document owned by the first (sqlstate 42501)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+COMMIT
+BEGIN
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:474: NOTICE:  ok: ready document cannot be deleted before it is deleting
+DO
+UPDATE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:481: NOTICE:  ok: owner moves the document to deleting
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:486: NOTICE:  ok: a deleting document is no longer retrievable
+ test_assert 
+-------------
+ 
+(1 row)
+
+UPDATE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:496: NOTICE:  ok: citation snippet is redacted while the document is deleting
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:500: NOTICE:  ok: redaction leaves every other citation field intact
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:508: NOTICE:  ok: a redacted snippet cannot be rewritten to anything else (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+DELETE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:513: NOTICE:  ok: deleting document row is removed
+ test_assert 
+-------------
+ 
+(1 row)
+
+COMMIT
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:519: NOTICE:  ok: chunks cascaded with the deleted document
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/20_behaviour.sql:523: NOTICE:  ok: the citation snapshot survives source deletion
+ test_assert 
+-------------
+ 
+(1 row)
+### suite=20_behaviour rc=0 ok=61 fail=0 error=0
+Pager usage is off.
+SET
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:11: NOTICE:  ok: anon and authenticated hold no application table grants
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:16: NOTICE:  ok: app_user has table DML but only column-level UPDATE on documents
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:24: NOTICE:  ok: app_user document UPDATE is limited to lifecycle columns
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:30: NOTICE:  ok: app_user message UPDATE is limited to citations, with no DELETE
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:34: NOTICE:  ok: app_user cannot write chunks
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:42: NOTICE:  ok: app_worker has chunk DML and lifecycle columns, and no conversation/message access
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:53: NOTICE:  ok: retrieval execute is granted to app_user only
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:58: NOTICE:  ok: retrieval function is SECURITY INVOKER and STABLE
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:62: NOTICE:  ok: retrieval function pins the extension schema in its search_path
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:68: NOTICE:  ok: no trigger function is SECURITY DEFINER
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:82: NOTICE:  ok: identity accessor is SQL, STABLE, SECURITY INVOKER, owner-run, pinned search_path
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:95: NOTICE:  ok: identity accessor execute is granted to app_user only, not PUBLIC
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:102: NOTICE:  ok: retrieval calls the public accessor, not auth.uid()
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:107: NOTICE:  ok: app roles hold no USAGE on schema auth
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:115: NOTICE:  ok: expected policy count per table
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:120: NOTICE:  ok: no application policy uses USING (true) or WITH CHECK (true)
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:125: NOTICE:  ok: RLS is enabled and forced on all four tables
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:131: NOTICE:  ok: HNSW index uses vector_cosine_ops
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:135: NOTICE:  ok: duplicate index is partial on status <> deleting
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:142: NOTICE:  ok: all query-support indexes exist
+ test_assert 
+-------------
+ 
+(1 row)
+
+CREATE TABLE
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:149: NOTICE:  ok: default privileges grant client roles nothing on new tables
+ test_assert 
+-------------
+ 
+(1 row)
+
+DROP TABLE
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:155: NOTICE:  ok: private documents bucket exists
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:159: NOTICE:  ok: storage read policy exists
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:163: NOTICE:  ok: no client write policy on storage objects
+ test_assert 
+-------------
+ 
+(1 row)
+
+INSERT 0 1
+UPDATE 1
+UPDATE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:180: NOTICE:  ok: moving a failed document to deleting without clearing errors is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+UPDATE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:185: NOTICE:  ok: clearing the error fields allows the deleting transition
+ test_assert 
+-------------
+ 
+(1 row)
+
+INSERT 0 1
+UPDATE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:199: NOTICE:  ok: ready without chunks is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+UPDATE 1
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:204: NOTICE:  ok: ready with chunks is accepted
+ test_assert 
+-------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:214: NOTICE:  ok: a document cannot be inserted outside pending (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:224: NOTICE:  ok: a filename containing path separators is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:234: NOTICE:  ok: a non-allowlisted MIME type is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:244: NOTICE:  ok: a duplicate (user_id, content_hash) is rejected (sqlstate 23505)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:253: NOTICE:  ok: total_tokens must equal input + output (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:264: NOTICE:  ok: more than 20 citations is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+INSERT 0 1
+UPDATE 1
+UPDATE 1
+INSERT 0 3000
+ANALYZE
+ANALYZE
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/30_structure.sql:294: NOTICE:  ok: seeded 3000 chunks for the plan check
+ test_assert 
+-------------
+ 
+(1 row)
+### suite=30_structure rc=0 ok=35 fail=0 error=0
+Pager usage is off.
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/40_plan.sql:11: NOTICE:  ok: a storage_path outside the user/document prefix is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+psql:/repo/docs/test-evidence/m1-migration-apply/sql/40_plan.sql:21: NOTICE:  ok: a storage_path containing .. is rejected (sqlstate 23514)
+ test_expect_sqlstate 
+----------------------
+ 
+(1 row)
+
+=== plan A: match_document_chunks as app_user (default settings) ===
+BEGIN
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+                                     QUERY PLAN                                     
+------------------------------------------------------------------------------------
+ Function Scan on match_document_chunks (actual time=57.478..57.484 rows=8 loops=1)
+   Buffers: shared hit=1226
+ Planning:
+   Buffers: shared hit=28
+ Planning Time: 8.710 ms
+ Execution Time: 57.598 ms
+(6 rows)
+
+COMMIT
+=== plan B: same function with seq scans disabled ===
+BEGIN
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+SET
+                                     QUERY PLAN                                     
+------------------------------------------------------------------------------------
+ Function Scan on match_document_chunks (actual time=18.314..18.318 rows=8 loops=1)
+   Buffers: shared hit=283
+ Planning Time: 0.676 ms
+ Execution Time: 18.381 ms
+(4 rows)
+
+COMMIT
+=== plan C: equivalent query without the tie-breakers, seq scans disabled ===
+BEGIN
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+SET
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 QUERY PLAN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=0.496..0.535 rows=8 loops=1)
+   Buffers: shared hit=135
+   ->  Result (actual time=0.493..0.528 rows=8 loops=1)
+         One-Time Filter: ((COALESCE(NULLIF(current_setting('request.jwt.claim.sub'::text, true), ''::text), ((NULLIF(current_setting('request.jwt.claims'::text, true), ''::text))::jsonb ->> 'sub'::text)))::uuid = '11111111-1111-4111-8111-111111111111'::uuid)
+         Buffers: shared hit=135
+         ->  Nested Loop (actual time=0.448..0.478 rows=8 loops=1)
+               Join Filter: (c.document_id = d.id)
+               Rows Removed by Join Filter: 8
+               Buffers: shared hit=135
+               ->  Index Scan using document_chunks_embedding_hnsw on document_chunks c (actual time=0.404..0.422 rows=8 loops=1)
+                     Order By: (embedding <=> '[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]'::vector)
+                     Filter: ((user_id = '11111111-1111-4111-8111-111111111111'::uuid) AND (('1'::double precision - (embedding <=> '[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]'::vector)) >= '0'::double precision))
+                     Buffers: shared hit=133
+               ->  Materialize (actual time=0.004..0.005 rows=2 loops=8)
+                     Buffers: shared hit=2
+                     ->  Index Scan using documents_id_user_id_key on documents d (actual time=0.025..0.027 rows=2 loops=1)
+                           Index Cond: (user_id = '11111111-1111-4111-8111-111111111111'::uuid)
+                           Filter: (status = 'ready'::text)
+                           Rows Removed by Filter: 1
+                           Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 1.999 ms
+ Execution Time: 0.671 ms
+(24 rows)
+
+COMMIT
+=== plan D: same query WITH the tie-breakers, seq scans disabled ===
+BEGIN
+SET
+                              set_config                               
+-----------------------------------------------------------------------
+ {"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}
+(1 row)
+
+SET
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    QUERY PLAN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=2.911..2.922 rows=8 loops=1)
+   Buffers: shared hit=279
+   ->  Incremental Sort (actual time=2.906..2.913 rows=8 loops=1)
+         Sort Key: ((c.embedding <=> '[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]'::vector)), c.document_id, c.chunk_index
+         Presorted Key: ((c.embedding <=> '[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]'::vector))
+         Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 25kB  Peak Memory: 25kB
+         Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 25kB  Peak Memory: 25kB
+         Buffers: shared hit=279
+         ->  Result (actual time=0.842..2.560 rows=391 loops=1)
+               One-Time Filter: ((COALESCE(NULLIF(current_setting('request.jwt.claim.sub'::text, true), ''::text), ((NULLIF(current_setting('request.jwt.claims'::text, true), ''::text))::jsonb ->> 'sub'::text)))::uuid = '11111111-1111-4111-8111-111111111111'::uuid)
+               Buffers: shared hit=279
+               ->  Nested Loop (actual time=0.788..2.199 rows=391 loops=1)
+                     Join Filter: (c.document_id = d.id)
+                     Rows Removed by Join Filter: 391
+                     Buffers: shared hit=279
+                     ->  Index Scan using document_chunks_embedding_hnsw on document_chunks c (actual time=0.720..1.667 rows=391 loops=1)
+                           Order By: (embedding <=> '[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]'::vector)
+                           Filter: ((user_id = '11111111-1111-4111-8111-111111111111'::uuid) AND (('1'::double precision - (embedding <=> '[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]'::vector)) >= '0'::double precision))
+                           Buffers: shared hit=277
+                     ->  Materialize (actual time=0.000..0.000 rows=2 loops=391)
+                           Buffers: shared hit=2
+                           ->  Index Scan using documents_id_user_id_key on documents d (actual time=0.042..0.045 rows=2 loops=1)
+                                 Index Cond: (user_id = '11111111-1111-4111-8111-111111111111'::uuid)
+                                 Filter: (status = 'ready'::text)
+                                 Rows Removed by Filter: 1
+                                 Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 1.616 ms
+ Execution Time: 12.505 ms
+(30 rows)
+
+COMMIT
+### suite=40_plan rc=0 ok=2 fail=0 error=0
+Pager usage is off.
+psql:/repo/supabase/tests/r1_auth_uid_privilege.sql:40: NOTICE:  ok: R1-A app_user and app_worker hold EXECUTE on auth.uid()
+DO
+BEGIN
+REVOKE
+REVOKE
+REVOKE
+psql:/repo/supabase/tests/r1_auth_uid_privilege.sql:114: NOTICE:  ok: R1-B assertion raises 42501 naming app_user and app_worker with the owner-only remedy
+DO
+ROLLBACK
+### suite=r1_privilege rc=0 ok=2 fail=0 error=0

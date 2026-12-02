@@ -1,0 +1,18 @@
+{
+  "dataset": "synthetic-task9-fixture",
+  "not_real_world": true,
+  "question": "policy?",
+  "relevant_document_ids": [
+    "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaab"
+  ],
+  "retrieved_document_ids": [
+    "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaab",
+    "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+  ],
+  "recall_at_8": 1.0,
+  "precision_at_8": 1.0,
+  "user_isolation": true,
+  "citation_integrity": true
+}

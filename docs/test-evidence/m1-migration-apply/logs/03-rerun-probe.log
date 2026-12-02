@@ -1,0 +1,161 @@
+### 00_stubs.sql
+DO
+CREATE SCHEMA
+CREATE TABLE
+CREATE FUNCTION
+GRANT
+CREATE SCHEMA
+CREATE TABLE
+CREATE TABLE
+ALTER TABLE
+CREATE FUNCTION
+GRANT
+GRANT
+GRANT
+### exit=0 00_stubs.sql
+### 20261128120000_extensions_and_roles.sql
+DO
+DO
+GRANT
+DO
+### exit=0 20261128120000_extensions_and_roles.sql
+### 20261128120100_tables.sql
+DO
+CREATE TABLE
+CREATE INDEX
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+### exit=0 20261128120100_tables.sql
+### 20261128120200_functions_triggers.sql
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+CREATE TRIGGER
+### exit=0 20261128120200_functions_triggers.sql
+### 20261128120300_indexes.sql
+DO
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+### exit=0 20261128120300_indexes.sql
+### 20261128120400_rls_policies.sql
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+CREATE POLICY
+### exit=0 20261128120400_rls_policies.sql
+### 20261128120500_grants.sql
+REVOKE
+REVOKE
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+ALTER DEFAULT PRIVILEGES
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+DO
+### exit=0 20261128120500_grants.sql
+### 20261128120600_match_document_chunks.sql
+DO
+CREATE FUNCTION
+COMMENT
+REVOKE
+REVOKE
+REVOKE
+GRANT
+CREATE FUNCTION
+COMMENT
+REVOKE
+REVOKE
+REVOKE
+GRANT
+### exit=0 20261128120600_match_document_chunks.sql
+### 20261128120700_storage.sql
+INSERT 0 1
+CREATE POLICY
+### exit=0 20261128120700_storage.sql
+### APPLY_COMPLETE
+### rerun 20261128120000_extensions_and_roles.sql rc=0 unchanged=yes
+### snapshot_before 4|17|6|16|6|14|0
+### snapshot_after  4|17|6|16|6|14|0
+### rerun 20261128120100_tables.sql rc=3 unchanged=yes
+### first_error psql:/repo/supabase/migrations/20261128120100_tables.sql:103: ERROR:  42P07: relation "documents" already exists
+### snapshot_before 4|17|6|16|6|14|0
+### snapshot_after  4|17|6|16|6|14|0
+### rerun 20261128120200_functions_triggers.sql rc=3 unchanged=yes
+### first_error psql:/repo/supabase/migrations/20261128120200_functions_triggers.sql:25: ERROR:  42723: function "set_updated_at" already exists with same argument types
+### snapshot_before 4|17|6|16|6|14|0
+### snapshot_after  4|17|6|16|6|14|0
+### rerun 20261128120300_indexes.sql rc=3 unchanged=yes
+### first_error psql:/repo/supabase/migrations/20261128120300_indexes.sql:36: ERROR:  42P07: relation "documents_user_created_idx" already exists
+### snapshot_before 4|17|6|16|6|14|0
+### snapshot_after  4|17|6|16|6|14|0
+### rerun 20261128120400_rls_policies.sql rc=3 unchanged=yes
+### first_error psql:/repo/supabase/migrations/20261128120400_rls_policies.sql:29: ERROR:  42710: policy "documents_owner_select" for table "documents" already exists
+### snapshot_before 4|17|6|16|6|14|0
+### snapshot_after  4|17|6|16|6|14|0
+### rerun 20261128120500_grants.sql rc=0 unchanged=yes
+### snapshot_before 4|17|6|16|6|14|0
+### snapshot_after  4|17|6|16|6|14|0
+### rerun 20261128120600_match_document_chunks.sql rc=3 unchanged=yes
+### first_error psql:/repo/supabase/migrations/20261128120600_match_document_chunks.sql:69: ERROR:  42723: function "app_current_user_id" already exists with same argument types
+### snapshot_before 4|17|6|16|6|14|0
+### snapshot_after  4|17|6|16|6|14|0
+### rerun 20261128120700_storage.sql rc=3 unchanged=yes
+### first_error psql:/repo/supabase/migrations/20261128120700_storage.sql:27: ERROR:  42710: policy "documents_storage_owner_select" for table "objects" already exists
+### snapshot_before 4|17|6|16|6|14|0
+### snapshot_after  4|17|6|16|6|14|0

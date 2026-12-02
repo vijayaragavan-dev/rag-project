@@ -1,0 +1,31 @@
+{
+  "dataset": "synthetic-task12a",
+  "not_real_world": true,
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "How long are customer records retained?",
+      "expected_passage": "Customer records are retained for seven years after account closure.",
+      "source": "short-policy.pdf"
+    },
+    {
+      "id": "Q2",
+      "question": "Who can access customer records and how often is access reviewed?",
+      "expected_passage": "Access to customer records is limited to authorised staff and reviewed quarterly.",
+      "source": "short-policy.docx"
+    },
+    {
+      "id": "Q3",
+      "question": "Within what timeframe must a security incident be reported?",
+      "expected_passage": "Security incidents must be reported to the response team within 24 hours.",
+      "source": "short-policy.docx"
+    },
+    {
+      "id": "Q4",
+      "question": "What is the company holiday policy?",
+      "expected_passage": null,
+      "source": null,
+      "expect_insufficient_evidence": true
+    }
+  ]
+}

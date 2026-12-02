@@ -1,0 +1,48 @@
+# Secrets and environment files.
+# Never commit a real .env; only the documented example files are tracked.
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+
+# Node (frontend, when it exists)
+node_modules/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local tooling overrides
+*.local
+.playwright-mcp/
+
+# Root-only temporary logs from local execution sessions.
+# Historical evidence under docs/test-evidence/ remains tracked.
+/frontend-audit.json
+/frontend-test.log
+/frontend-test12c.log
+/sched.log
+/task8_debug.log
+
+# Note: docs/test-evidence/**/*.log is intentionally tracked evidence.
+# Do not add a global *.log ignore rule.

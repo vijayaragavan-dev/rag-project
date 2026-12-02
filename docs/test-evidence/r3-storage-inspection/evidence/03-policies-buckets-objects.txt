@@ -1,0 +1,91 @@
+# R3 Stage 1 evidence — 03-policies-buckets-objects.txt
+
+### storage_policies
+SQL:
+select
+          schemaname,
+          tablename,
+          policyname,
+          permissive,
+          roles::text as roles,
+          cmd,
+          qual,
+          with_check
+        from pg_policies
+        where schemaname = 'storage'
+        order by tablename, policyname
+rows=0
+
+### bucket_records
+SQL:
+select to_jsonb(b) as bucket
+        from storage.buckets b
+        order by b.id
+rows=0
+
+### object_counts_by_bucket
+SQL:
+select bucket_id, count(*) as object_count
+        from storage.objects
+        group by bucket_id
+        order by bucket_id
+rows=0
+
+### documents_bucket_state
+SQL:
+select to_jsonb(b) as bucket
+        from storage.buckets b
+        where b.id = 'documents'
+rows=0
+
+### documents_policy_state
+SQL:
+select
+          schemaname,
+          tablename,
+          policyname,
+          permissive,
+          roles::text as roles,
+          cmd,
+          qual,
+          with_check
+        from pg_policies
+        where schemaname = 'storage'
+          and tablename = 'objects'
+          and policyname = 'documents_storage_owner_select'
+rows=0
+
+### bucket_count_and_names
+SQL:
+select count(*) as bucket_count,
+               coalesce(array_agg(id order by id), '{}'::text[]) as bucket_ids
+        from storage.buckets
+rows=1
+{"bucket_count": 0, "bucket_ids": []}
+
+### objects_count
+SQL:
+select count(*) as object_count from storage.objects
+rows=1
+{"object_count": 0}
+
+### storage_policy_count
+SQL:
+select
+          (select count(*) from pg_policies where schemaname = 'storage') as pg_policies_count,
+          (select count(*) from pg_policy p
+             join pg_class c on c.oid = p.polrelid
+             join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname = 'storage') as pg_policy_count
+rows=1
+{"pg_policies_count": 0, "pg_policy_count": 0}
+
+### storage_bucket_policy_count
+SQL:
+select
+          (select count(*) from pg_policies
+            where schemaname = 'storage' and tablename = 'buckets') as bucket_policy_count,
+          (select count(*) from pg_policies
+            where schemaname = 'storage' and tablename = 'objects') as object_policy_count
+rows=1
+{"bucket_policy_count": 0, "object_policy_count": 0}

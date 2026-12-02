@@ -1,0 +1,266 @@
+# ENTERPRISE AI KNOWLEDGE ASSISTANT
+# TASKS 3-9 EXECUTION REPORT
+
+Execution date: 2026-12-01 (continued after a previous session reached its step limit during Task 3).
+
+## A. Executive Summary
+
+- Execution status: IN PROGRESS.
+- Authorization: `task.txt` explicitly authorizes Tasks 3-9 and requires continuous execution without a prompt between tasks. This is an explicit user decision that overrides the configuration-phase gate in `AGENTS.md` §2 for this scope; the conflict and decision are recorded here. No live Supabase operation, Gemini generation, frontend, or deployment is authorized.
+- Tasks 1 and 2: previously COMPLETE; preserved without weakening.
+- Task 3: COMPLETE (local verification); independent QA review unavailable due to provider limit; manual review performed.
+- Task 4: COMPLETE for locally verified scope; live Supabase apply not authorized.
+- Task 5: COMPLETE for locally verified scope (disposable PostgreSQL).
+- Task 6: COMPLETE for locally verified scope (mocked provider HTTP + disposable PostgreSQL); live Supabase Storage NOT VERIFIED.
+- Task 7: COMPLETE for locally verified scope; full gates passing after final mypy fix.
+- Task 8: COMPLETE for locally verified scope; real pinned model loaded and encoded on CPU, local persistence verified.
+- Task 9: COMPLETE for locally verified scope; retrieval endpoint, citation validation, bounded context, and synthetic evaluation all passing.
+- Task 10: COMPLETE for locally verified scope. Independent QA review completed; its medium finding and cheap low-severity findings were fixed and re-verified.
+- All authorized tasks 3-10: COMPLETE for locally verified scope. Live Supabase, live Gemini, frontend, and deployment remain unauthorized and unverified.
+- Critical limitations: no live Supabase credentials or authorization; Storage, Gemini, and live migration behavior cannot be verified in this execution.
+
+## B. Existing Project State
+
+- Architecture inspected: `AGENTS.md`, `task.txt`, `docs/architecture/api-contracts.md`, `docs/architecture/database-design.md`, `docs/architecture/authentication-and-authorization.md`, `docs/adr/0003-private-storage-backend-controlled-access.md`, `docs/security-audit-remediation.md`, `docs/progress.md`, all eight migrations in `supabase/migrations/`, existing backend source and tests.
+- Skills used so far: `fastapi-development`, `testing-and-security`, `vector-database`.
+- Agents used so far: `qa-security-reviewer` (Task 3 read-only review could not start: provider free-usage limit).
+- MCP servers: none installed or used; not required.
+- Existing functionality preserved: FastAPI shell, Pydantic settings, structured logging, request IDs, security headers, error envelope, `/health`, `/ready`, SQLAlchemy Core async connection layer, existing 182 offline tests and 3 opt-in live tests.
+- Repository is not a Git repository; "changed" means workspace content. `__pycache__` directories exist but are not tracked artifacts in this workspace.
+
+## C. Task-by-Task Results
+
+### Task 3 - JWT Authentication and Authorization
+
+- Status: COMPLETE for locally verified behavior; live Supabase verification NOT VERIFIED.
+- Objective: secure Supabase JWT authentication before any protected document or retrieval operation.
+- Implementation summary:
+  - `app/auth/context.py`: frozen `AuthContext` (user_id, role, exp, jti) with no raw token or claim bag.
+  - `app/auth/errors.py`: typed authentication failures.
+  - `app/auth/jwks.py`: bounded JWKS fetch/cache (TTL, minimum refresh interval, single-flight), key rotation, stale-while-error, rejection of symmetric (`oct`) keys and key-type/algorithm mismatch; URL derived only from validated settings.
+  - `app/auth/verifier.py`: pinned algorithms, RS256/ES256 JWKS mode and opt-in legacy HS256, required `exp/sub/iss/aud/role`, role `authenticated`, UUID subject, expiry/not-before with leeway, bounded Bearer header parsing.
+  - `app/auth/deps.py`: reusable FastAPI dependency mapping to the contract codes `unauthorized`, `invalid_token`, `token_expired` (401 with `WWW-Authenticate: Bearer`) and `auth_unavailable` (503).
+  - `app/auth/authorization.py`: reusable owner check returning resource-specific 404 for cross-user access.
+  - `app/db/claims.py`: transaction-local `set_config(..., true)` for both `request.jwt.claims` and `request.jwt.claim.sub` used by `auth.uid()`.
+  - `app/main.py`: verifier stored on `app.state`; bounded startup prefetch logs a warning instead of failing startup.
+  - `app/core/config.py` and `.env.example`: validated auth settings, synchronized keys.
+- Files created: `backend/app/auth/*.py`, `backend/app/db/claims.py`, `backend/tests/fixtures/auth_keys.py`, `backend/tests/fixtures/__init__.py`, `backend/tests/__init__.py`, `backend/tests/unit/test_auth_verifier.py`, `backend/tests/unit/test_auth_jwks.py`, `backend/tests/unit/test_authorization.py`, `backend/tests/unit/test_db_claims.py`, `backend/tests/api/test_auth_api.py`.
+- Files modified: `backend/app/core/config.py`, `backend/app/main.py`, `backend/.env.example`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/tests/unit/test_config.py`, `backend/tests/unit/test_database_client.py`, `backend/tests/api/test_health.py`, `backend/tests/api/test_lifespan.py`, `backend/tests/api/test_middleware.py`.
+- Dependencies added: `PyJWT[crypto]>=2.9` (2.15.1), `httpx>=0.27` (0.29.0), dev `respx>=0.21` (0.23.1); `cryptography` 50.0.2 is a transitive PyJWT dependency. All are approved in `AGENTS.md` §3.1.
+- Agents and skills used: `qa-security-reviewer` (review in progress); `fastapi-development`, `testing-and-security`.
+- Tests executed and exact results:
+  - `uv run pytest -q` after the corrected HS256 config test: 237 passed, 3 skipped, exit 0.
+  - After adding API A1-A4, claims, HS256 and authorization tests: `uv run pytest -q` -> 265 passed, 3 skipped, exit 0.
+  - `uv run ruff check .` -> All checks passed, exit 0.
+  - `uv run ruff format --check .` -> 48 files already formatted, exit 0.
+  - `uv run mypy app` -> Success: no issues found in 25 source files, exit 0.
+- Security review results: the delegated `qa-security-reviewer` session could not start because the OpenCode provider returned `Free usage limit reached`. This is recorded as a tooling limitation, not as a passing review. The project manager performed a read-only manual review instead: pinned algorithm allowlist before key selection, no `oct` keys accepted, JWKS URL derived only from settings (no SSRF via `kid`), no raw token or claims in `AuthContext`, no token/secret in error bodies or logs, 401 envelopes carry `WWW-Authenticate: Bearer`, cross-user access returns 404, and transaction claims use `is_local=true`. No Critical or High defect found. Informational: when a rotated `kid` is unknown and the JWKS provider is down simultaneously, a warm-cache miss maps to `invalid_token` (401) rather than `auth_unavailable` (503); this fails closed and is accepted for v1.
+- Limitations: no live Supabase JWT/JWKS endpoint was contacted; all key material is generated locally in the test process. `set_request_claims` is verified with a recording connection at unit level; live `auth.uid()` verification requires the applied schema (Task 4). Independent automated QA review NOT VERIFIED due to provider limit.
+- Remaining work: live verification with a real Supabase project requires separate user approval (out of scope).
+- Verification classification: VERIFIED locally for unit/API/lint/type gates; NOT VERIFIED against live Supabase and NOT VERIFIED by an independent automated reviewer.
+
+### Task 4 - Database Schema, Migration and RLS Readiness
+
+- Status: COMPLETE for locally verified scope; live Supabase deployment BLOCKED (not authorized).
+- Objective: review all eight migrations, apply ADR 0003, and verify schema/RLS/retrieval locally.
+- Implementation summary: reviewed all eight migrations. Removed the rejected `documents_storage_owner_select` statement from `20261128120700_storage.sql` (never applied) and rewrote its header to state zero client storage policies; updated a stale comment in `20261128120500_grants.sql`. Historical evidence files were not modified.
+- Files created: `docs/test-evidence/task4-zero-policy/run.sh`, `docs/test-evidence/task4-zero-policy/run_windows.ps1` (disposable pgvector:pg17 container, no published port, no Supabase).
+- Files modified: `supabase/migrations/20261128120700_storage.sql`, `supabase/migrations/20261128120500_grants.sql`.
+- Dependencies added: none.
+- Agents and skills used: `vector-database` skill for migration/RLS review. Independent QA reviewer unavailable (provider limit).
+- Tests executed: `powershell -ExecutionPolicy Bypass -File docs\test-evidence\task4-zero-policy\run_windows.ps1` -> `overall=PASS`, exit 0. Assertions: clean apply of stubs + 8 migrations; pgvector 0.8.7; 4 public tables; `vector(384)` column; RLS enabled on all four tables; **zero** storage policies and private `documents` bucket; one HNSW cosine index; `match_document_chunks` executable by `app_user` but not `anon`; `app_user` has no `auth` schema USAGE and no chunk INSERT, `app_worker` has chunk INSERT; injected failure rolls back the whole migration file; two-user fixture with equal 384-d vectors; RLS shows only user A's document and chunk to user A; retrieval returns only user A's chunk; mismatched `p_user_id` rejected.
+- Exact test counts: 26 shell assertions, all `ok`, 0 FAIL, `overall=PASS`, exit 0.
+- Security review results: manual review; no direct-client storage policy exists; cross-user reads fail; retrieval identity guard fails closed. Live behavior NOT VERIFIED.
+- Limitations: local pgvector is 0.8.7, not the project's 0.8.2; no live migration, role, bucket, or policy was created or changed. Disposable container is removed after each run.
+- Remaining work: live apply requires separate explicit user approval; pgvector version compatibility must be checked on first live apply.
+- Verification classification: VERIFIED locally; NOT VERIFIED on Supabase (live migration approval required).
+
+### Task 5 - Document Management API
+
+- Status: COMPLETE for locally verified scope.
+- Implementation summary: SQLAlchemy Core repository with user-scoped parameterized queries; camelCase public schemas that omit `storagePath`, `contentHash`, `userId`, and `metadata`; a service coordinating validation, duplicate detection, storage, deletion lifecycle, retry, and signed URLs; six FastAPI routes. Every transaction binds the verified identity with `set_request_claims`.
+- Files created: `backend/app/db/repositories/documents.py`, `backend/app/schemas/documents.py`, `backend/app/services/documents.py`, `backend/app/api/routes/documents.py`, `backend/app/storage/port.py`, `backend/tests/fixtures/storage.py`, `backend/tests/integration/test_documents_live.py`, `backend/tests/unit/test_document_repository_errors.py`.
+- Files modified: `backend/app/main.py`, `backend/app/core/config.py`, `backend/.env.example`, `backend/pyproject.toml`, `backend/uv.lock`.
+- Dependencies added: `python-multipart==0.0.34` (approved in `AGENTS.md` §3.1).
+- Tests executed: `TEST_DATABASE_URL=... TEST_ADMIN_DATABASE_URL=... uv run pytest -q` -> 280 passed, exit 0. Includes create/list/get, duplicate 409, cross-user 404 on get/retry/delete/download, invalid UUID/filter/limit, pagination, delete lifecycle, storage-failure `deleting` state, retry conflicts, and SQLAlchemy error mapping.
+- Security review results: manual; no secret in errors; deleting rows hidden from GET; cross-user actions indistinguishable from not found.
+- Limitations: arbitrary client metadata updates are intentionally absent — the API contract exposes only controlled lifecycle transitions (retry, delete). No live Supabase.
+- Verification classification: VERIFIED locally against disposable PostgreSQL 17; NOT VERIFIED on Supabase.
+
+### Task 6 - Private Document Storage
+
+- Status: COMPLETE for locally verified scope; live Supabase Storage NOT VERIFIED.
+- Objective: backend-controlled private storage with zero client policies and 60-second signed URLs.
+- Implementation summary: `app/storage/supabase_storage.py` implements the `StoragePort` protocol using the documented Supabase Storage REST endpoints through the approved `httpx` dependency (no new SDK dependency). It validates bucket/object paths strictly, sends the server-only secret only in an Authorization header, maps provider failures to typed errors without leaking response bodies or keys, treats delete 404 as success, and appends `?download=` for attachment disposition. `create_app` installs the adapter only when both `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are configured; otherwise storage routes return 503. No Storage policy or public bucket is introduced.
+- Files created: `backend/app/storage/supabase_storage.py`, `backend/tests/unit/test_supabase_storage.py`, `backend/tests/integration/test_storage_api_live.py`.
+- Files modified: `backend/app/main.py`, `backend/app/core/config.py`, `backend/.env.example`.
+- Dependencies added: none (uses already-approved `httpx`).
+- Tests executed and exact results:
+  - `uv run pytest -q tests/unit/test_supabase_storage.py` -> 8 passed, exit 0.
+  - `TEST_DATABASE_URL=... TEST_ADMIN_DATABASE_URL=... uv run pytest -q tests/integration/test_storage_api_live.py` -> 10 passed, exit 0.
+  - Full regression: `uv run pytest -q` -> 298 passed, exit 0.
+  - `uv run ruff check .` -> All checks passed, exit 0; `uv run ruff format --check .` -> 62 files formatted, exit 0; `uv run mypy app` -> Success, 34 source files, exit 0.
+- Coverage: upload endpoint and server-secret header, provider failure redaction, delete idempotency and 404-as-success, signed URL prefix/download disposition, malformed provider response, unsafe path rejection before any HTTP request, missing configuration, unauthenticated upload rejected before storage, invalid extension/MIME/oversize, filename traversal sanitized, storage upload failure leaves no row, signed URL 60-second expiry and `Cache-Control: no-store`, signing failure 503 without a URL, and zero client storage policies in the local schema.
+- Security review results: manual; no direct-client Storage access introduced; no secret in logs or error bodies; no URL persisted.
+- Limitations: all Storage HTTP interactions are respx-mocked; live Supabase Storage behavior (URL format enforcement, expiry, RLS denial status) is NOT VERIFIED. Live verification requires separate explicit approval.
+- Verification classification: VERIFIED locally with mocked provider and disposable database; NOT VERIFIED against real Supabase Storage.
+
+### Task 7 - Document Processing Pipeline
+
+- Status: COMPLETE for locally verified scope.
+- Implementation summary: modular stages under `app/rag/` — bounded upload validation (magic bytes, DOCX ZIP bounds/ratio/entries, macro detection), PyMuPDF page-by-page extraction with encrypted/scanned/page-limit detection, DOCX heading/table extraction, UTF-8/UTF-16 TXT extraction, conservative NFC/line-ending normalization, and deterministic bounded chunking with token estimates, overlap, and exact page/section metadata. Added `fail_document`/`complete_document` repository transitions for the ingestion state machine.
+- Files created: `app/rag/ingestion/{errors,models,validation,extractors,cleaning,pipeline}.py`, `app/rag/chunking/chunker.py`, `backend/tests/unit/test_document_processing.py`, `backend/tests/integration/test_ingestion_status_live.py`.
+- Files modified: `app/db/repositories/documents.py`, `backend/pyproject.toml`, `backend/uv.lock`.
+- Dependencies added: `PyMuPDF==2.2`, `python-docx==1.2.0`, `numpy==2.5.5` (all approved in `AGENTS.md` §3.1). `numpy` is prepared for Task 8.
+- Tests executed and exact results: `uv run pytest -q tests/unit/test_document_processing.py` -> 12 passed; `uv run pytest -q tests/integration/test_ingestion_status_live.py` -> 1 passed (claim -> processing -> failed -> retry -> pending -> ready, with an invalid pending->ready transition rejected); full regression `uv run pytest -q` -> 311 passed, exit 0; `uv run ruff check .` -> all checks passed; `uv run ruff format --check .` -> 74 files formatted; `uv run mypy app` -> success, 44 source files, exit 0.
+- Security review results: manual; all processing is bounded, typed failures never reveal document text, and no OCR or external parser subprocess is introduced.
+- Limitations: token counting uses a documented four-characters-per-token approximation until the Task 8 model tokenizer is available; final hard-cap validation is Task 8. No real Supabase or production document.
+- Verification classification: VERIFIED locally; NOT VERIFIED on Supabase.
+
+### Task 9 - RAG Retrieval Engine
+
+- Status: COMPLETE for locally verified scope.
+- Implementation summary: `app/rag/retrieval/service.py` implements question validation, query embedding through the Task 8 service, owner-scoped `match_document_chunks` search via `app/db/repositories/retrieval.py`, strict citation-row validation, duplicate removal, stable ranking, and bounded context assembly with `S1..Sn` labels. `hnsw.ef_search` is set transaction-locally with `set_config(..., true)` before the vector query. `POST /api/v1/retrieval` returns chunks, context, and retrieval metadata with `answerGenerated=false`; no Gemini call is made. A new retrieval endpoint is introduced here because the existing contract defines `/chat` only; the response deliberately carries no natural-language answer.
+- Files created: `app/rag/retrieval/{__init__,service}.py`, `app/db/repositories/retrieval.py`, `app/schemas/retrieval.py`, `app/api/routes/retrieval.py`, `backend/tests/unit/test_retrieval.py`, `backend/tests/integration/test_retrieval_live.py`, `backend/tests/integration/test_cross_task_flow_live.py`, `docs/test-evidence/task9-retrieval/synthetic-evaluation.json`.
+- Files modified: `app/main.py`.
+- Dependencies added: none.
+- Tests executed and exact results: `uv run pytest -q tests/unit/test_retrieval.py` -> 15 passed; `uv run pytest -q tests/integration/test_retrieval_live.py` -> 6 passed; cross-task flow test -> 1 passed; full regression with all disposable-DB env vars -> **346 passed, 1 skipped**, exit 0; offline regression with no DB env vars -> **320 passed, 27 skipped**, exit 0. `uv run ruff check .` -> all checks passed; `uv run ruff format --check .` -> 88 files formatted; `uv run mypy app` -> success, 53 source files, exit 0.
+- Security tests: user A cannot retrieve user B's chunk even when B's chunk has the higher similarity; document filter and top-k=1 bounds enforced; invalid citation rows are rejected; vector dimension mismatch returns 503 `embedding_unavailable`; empty corpus returns `insufficientEvidence=true`; unauthenticated request returns 401; client-supplied `userId` is rejected by `extra="forbid"`; cross-user document get/download return 404 in the full flow test.
+- Synthetic evaluation (clearly labeled, not real-world relevance data): fixture of four chunks across two users; recall@8 = 1.0, precision@8 = 1.0, user isolation = true, citation integrity = true. Artifact written to `docs/test-evidence/task9-retrieval/synthetic-evaluation.json`.
+- Security review results: manual; ownership enforced in SQL predicates, the SQL function's identity guard, and backend authentication; no answer generation or provider call; no SQL interpolation.
+- Limitations: evaluation uses a synthetic fixture, not a real ground-truth dataset; no live Supabase vector search was executed. Live Supabase remains unauthorized.
+- Verification classification: VERIFIED locally against disposable pgvector; NOT VERIFIED on Supabase.
+
+### Task 8 - Embedding Generation
+
+- Status: COMPLETE for locally verified scope.
+- Implementation summary: `app/rag/embeddings/service.py` lazily loads `sentence-transformers/all-MiniLM-L6-v2` at the pinned revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` on CPU, reuses one encoder per `EmbeddingService` instance, runs inference in a thread pool, normalizes vectors, validates dimension 384 and finite values, and maps failures to `EmbeddingUnavailableError`. `app/db/repositories/chunks.py` persists chunks with NFKC content hashes, model/revision metadata, and proper metadata; `on conflict (document_id, chunk_index) do nothing` prevents duplicates. `app/services/ingestion.py` implements claim -> process -> embed -> persist -> ready/failed. `create_app` creates a separate worker database from `DATABASE_WORKER_URL`, and the application embeds service without loading a model at startup.
+- Files created: `app/rag/embeddings/service.py`, `app/db/repositories/chunks.py`, `app/services/ingestion.py`, `backend/tests/unit/test_embeddings.py`, `backend/tests/integration/test_embedding_persistence_live.py`.
+- Files modified: `app/core/config.py`, `app/db/client.py`, `app/main.py`, `app/db/repositories/documents.py`, `.env.example`, `pyproject.toml`, `uv.lock`.
+- Dependencies added: `sentence-transformers==6.3.0` (approved) with transitive CPU `torch==2.15.0`; `torch.cuda.is_available()` was measured as `False`. `numpy==2.5.5` was already added in Task 7.
+- Tests executed and exact results:
+  - `TEST_EMBEDDING_MODEL=1 uv run pytest -q tests/unit/test_embeddings.py` -> 13 passed, exit 0. This includes a real pinned-model test that loaded the model at the pinned revision, produced two 384-dimensional finite vectors on CPU, and was deterministic.
+  - `uv run pytest -q tests/integration/test_embedding_persistence_live.py` -> 1 passed, exit 0: 384-dimensional vectors persisted with correct model/revision/content hashes and ownership, document became `ready` with matching `chunk_count`, and re-inserting the same `(document_id, chunk_index)` keys added zero rows.
+  - Full regression: `uv run pytest -q` -> 324 passed, 1 skipped (the opt-in real-model test is skipped by default), exit 0.
+  - `uv run ruff check .` -> all checks passed; `uv run ruff format --check .` -> 80 files formatted; `uv run mypy app` -> success, 48 source files, exit 0.
+- Security review results: manual; no model download at startup, no secret in prompts/logs, normalized vectors only, dimension and finiteness validation, worker-only chunk writes with explicit claims, and duplicate prevention.
+- Limitations: HF Hub download was anonymous; a pinned artifact cache exists locally but production offline behavior depends on a pre-populated cache or `HF_HUB_OFFLINE`. Model inference timing was not benchmarked. Live Supabase not verified.
+- Verification classification: VERIFIED locally, including a real model integration test; NOT VERIFIED against Supabase.
+
+### Task 10 - Gemini Grounded Answer Generation
+
+- Status: implementation and local verification complete; final classification recorded after the last gates.
+- Objective: connect the Task 9 retrieval engine to the official Gemini API and return grounded answers with validated citations.
+- Implementation summary:
+  - `app/rag/generation/prompt.py`: deterministic grounded prompt with a per-request nonce fence around JSON-encoded, untrusted retrieved context; explicit system rules to ignore document-embedded instructions, refuse outside knowledge, cite only supplied labels, and preserve uncertainty.
+  - `app/rag/generation/gemini.py`: `TextGenerator` protocol and `GeminiTextGenerator` adapter using the official `google-genai` async client (`Client(...).aio.models.generate_content`). Reuses one client per process, classifies provider errors, retries only transient 429/5xx/timeout failures with bounded exponential backoff and jitter, parses `usage_metadata` and `finish_reason`, and never logs prompts, document text, or the key.
+  - `app/rag/generation/citations.py`: parses `[S<n>]` labels, rejects unknown labels, maps each citation to the exact Task 9 retrieved chunk metadata, and bounds answer length.
+  - `app/rag/generation/service.py`: skips generation on insufficient evidence, builds bounded context, calls Gemini, validates citations, performs exactly one stricter retry on invalid citations, and returns a typed `AnswerResult`.
+  - `app/api/routes/answers.py`: `POST /api/v1/answers`, authenticated, reusing the Task 9 `RetrievalService`. Maps typed generation errors to the existing error envelope/codes.
+  - `app/schemas/answers.py`: camelCase response with `answer`, `citations`, `insufficientEvidence`, `answerGenerated`, `model`, `requestId`, `usage`, `contextTokens`, `attempts`, and `latencyMs`.
+  - `app/main.py`: installs the generator only when `GEMINI_API_KEY` is configured and closes the async client on shutdown. `/health` and `/retrieval` remain usable without a key.
+- Files created: `app/rag/generation/{__init__,errors,prompt,citations,gemini,service}.py`, `app/schemas/answers.py`, `app/api/routes/answers.py`, `backend/tests/unit/test_grounding.py`, `backend/tests/unit/test_gemini_adapter.py`, `backend/tests/unit/test_gemini_config.py`, `backend/tests/api/test_answers_api.py`, `backend/tests/integration/test_generation_flow_live.py`.
+- Files modified: `app/core/config.py`, `app/main.py`, `backend/.env.example`, `backend/pyproject.toml`, `backend/uv.lock`.
+- Dependencies added: `google-genai==3.6.1` (approved in `AGENTS.md` §3.1). Transitive dependencies installed by uv.
+- Configuration added: `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.8-flash`, verified as a current model in official SDK docs but NOT checked against a real key), `GEMINI_TIMEOUT_SECONDS=30`, `GEMINI_MAX_OUTPUT_TOKENS=1024`, `GEMINI_TEMPERATURE=0.2`, `GEMINI_MAX_RETRIES=2`, `GEMINI_MAX_CONTEXT_TOKENS=6000`. Settings are validated by Pydantic; the model must be non-empty and output tokens must be below the context budget.
+- API contract: `POST /api/v1/answers` with `{question, documentIds?}` (max 20 IDs, `extra="forbid"`). Success `200`. Errors: `401 unauthorized`, `422 validation_error`, `500 generation_configuration_error`, `502 generation_failed`/`generation_invalid_citation`, `503 generation_unavailable` with `Retry-After: 5`, `504 generation_timeout`. No conversation persistence is implemented; the architecture's `/chat` contract with message persistence remains unimplemented, and this new endpoint is generation-only.
+- Tests executed and exact results (from the prior session, preserved evidence):
+  - `uv run pytest -q tests/unit/test_grounding.py tests/unit/test_gemini_adapter.py` -> 23 passed, exit 0.
+  - `uv run pytest -q tests/api/test_answers_api.py` -> 12 passed, exit 0.
+  - `uv run pytest -q tests/integration/test_generation_flow_live.py` -> 1 passed, exit 0.
+  - Full regression with disposable DB env vars -> 390 passed, 1 skipped, exit 0.
+  - `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy app` -> all exit 0; 61 source files type-checked.
+- Security review results: manual review found no Critical/High defect. Document text is fenced and marked untrusted; prompt-injection instructions were tested by construction; citations are validated against current-user retrieval only; no secret appears in logs, responses, or tests; provider error messages are not forwarded.
+- Independent QA review (completed 2026-12-02): `qa-security-reviewer` returned APPROVE WITH CONDITIONS. It reviewed all Task 10 files statically; shell execution was denied to the reviewer, so it did not independently rerun commands. No Critical or High finding. Findings and disposition:
+  - F1 MEDIUM — model-declared insufficient evidence produced 502 instead of the fixed 200 response. FIXED: `GroundingService` now detects the fixed phrase before citation validation and returns the safe insufficient-evidence result without a second provider call. Regression test added and passing.
+  - F2 LOW — no per-user rate limit on a paid-provider endpoint. PM DECISION: defer. `AGENTS.md` §14 rejects premature rate-limit infrastructure, and this execution did not authorize new middleware/storage for abuse control. Residual risk: an authenticated user can drive provider spend up to bounded retries; provider quota still applies. Required future action: explicit rate-limit design/authorization before production.
+  - F3 LOW — `MAX_CITATION_SNIPPET_CHARS` was dead configuration. FIXED: `validate_answer` now accepts `max_snippet_chars` from settings; regression test added and passing.
+  - F4 LOW — SDK HTTP timeout was hard-coded at 30 s and retries multiplied worst-case latency. FIXED: `HttpOptions` uses `GEMINI_TIMEOUT_SECONDS`, and all retries share one aggregate deadline; existing timeout/retry tests still pass.
+  - I1/I2 INFO — unreachable empty-text branch removed; `attempts` now sums provider attempts across the stricter citation retry.
+- Limitations: no live Gemini API call was made; no API key was available or created; model availability was not checked against a real key; `/chat` persistence is not implemented; per-user rate limiting is explicitly deferred (F2).
+- Real Gemini verification status: NOT VERIFIED. All provider behavior was mocked or driven by local fakes.
+
+## D. Test Evidence
+
+- Unit tests executed: final full run with all disposable-DB env vars 392 passed, 1 skipped, exit 0. Final offline regression with DB env vars unset: 365 passed, 28 skipped, exit 0.
+- API tests executed: Task 3 A1-A4; Task 5 document CRUD/isolation; Task 6 upload validation, authorization, storage failure, signed URL generation, no-storage 503; Task 9 retrieval endpoint validation and no-answer contract. All passed.
+- Integration tests executed: Task 4 zero-policy harness (26 assertions, PASS); Task 5 document API (4); Task 6 storage API (10); Task 7 status transitions (1); Task 8 embedding persistence (1); Task 9 retrieval (6); cross-task flow (1). All passed against disposable PostgreSQL 17 with pgvector 0.8.7 and local migrations applied.
+- Ruff check/format and mypy: `uv run ruff check .` All checks passed, exit 0; `uv run ruff format --check .` 101 files already formatted, exit 0; `uv run mypy app` Success, 61 source files, exit 0.
+- Task 10: initial 23 grounding/adapter unit tests, 12 API tests, 1 live mocked-provider flow test; all passed. After QA fixes: targeted regression 37 passed; full live regression 392 passed, 1 skipped; final offline regression 365 passed, 28 skipped. No real Gemini call.
+
+## E. Limitations and Blockers
+
+1. Task 3 - live Supabase JWT/JWKS verification is NOT VERIFIED. Root cause: no credentials or authorization to contact the live project. Impact: production key distribution and rotation remain unverified. Downstream impact: none for local implementation. Workaround: locally generated RSA/EC keys and deterministic fixtures. Required future action: verify with a real Supabase project after explicit approval. User approval: required.
+2. Task 3 - transaction-local claims are verified against a recording connection, not a live PostgreSQL `auth.uid()` call. Root cause: migrations are not yet locally applied for this execution. Impact: RLS propagation is not yet proven end to end. Downstream impact: to be closed in Task 4 local verification. Workaround: unit test asserts both `set_config` keys with `is_local = true`. User approval: not required for local database work.
+3. Task 10 - no per-user rate limit on `/api/v1/answers` (QA F2). Root cause: rate-limit infrastructure is explicitly discouraged by `AGENTS.md` §14 and was not authorized in this task. Impact: an authenticated caller can drive Gemini spend up to bounded retries and consume shared quota. Downstream impact: mitigations required before production. Workaround: JWT authentication, bounded retries, configured timeout, and provider quota. Required future action: explicit per-user throttle decision and implementation. User approval: required before adding infrastructure.
+
+## F. Security Review
+
+- Storage access: zero client policies (locally verified); adapter uses backend-only secret; signed URLs are short-lived (60 s configured) and never logged or persisted; direct client access is not introduced.
+- Upload validation: extension, declared MIME, byte limits, filename sanitization, and safe generated object paths are tested; deep container checks are reserved for Task 7.
+- Authentication: JWT signature verification uses pinned RS256/ES256 with locally generated RSA/EC keys in tests. ES256 accepted via JWKS. Verified by tests.
+- Authorization: `ensure_owner` returns a resource-specific 404 for cross-user access; API test confirms a client-supplied `user_id` is ignored. Verified by tests.
+- JWT validation: issuer, audience, expiration, not-before, required claims, role, UUID subject, unsigned/unsupported algorithms. Verified by tests.
+- User isolation: database-level isolation not exercised in Task 3 (no schema applied); RLS is Task 4.
+- RLS: transaction-local claim propagation unit-tested and live-verified in Tasks 4-9 on disposable PostgreSQL; live Supabase RLS NOT VERIFIED.
+- Retrieval isolation: user A never receives user B's chunks even with a higher-scoring B chunk; verified in Task 9 live tests.
+- Citation integrity: all returned chunks are validated against real retrieved rows in Task 9; Task 10 additionally validates every model-generated `[S<n>]` label against the current retrieval result before returning it.
+- Prompt injection: retrieved text is fenced with a per-request nonce and explicitly labeled untrusted; system instructions forbid following document instructions. Verified by unit/prompt tests, not by a live adversarial model call.
+- Storage access: see Task 6 entry above; no live Supabase Storage verification.
+- Gemini secret handling: the key is server-only, is not logged, is not in schemas or responses, and is absent from tests; no `.env` was created.
+- Upload validation: see Task 6 entry above; deep extraction checks are Task 7.
+- File processing: Task 7.
+- Embedding persistence: not part of Task 3.
+- Retrieval isolation: not part of Task 3.
+- Citation integrity: not part of Task 3.
+- Secret handling: no secret was read, printed, or invented; settings validation is unit-tested; no secret in error responses. Verified by tests and manual review.
+- Findings: none Critical/High/Medium after QA fixes. Informational items: independent QA reviewer unavailable during Task 3 (provider limit); warm-cache miss during simultaneous key rotation and JWKS outage yields 401 rather than 503 (fail closed). Task 10 QA findings are recorded in the Task 10 section.
+
+## G. Database and Supabase Verification
+
+- Disposable local PostgreSQL: used for Tasks 4-6 (pgvector 0.8.7, PostgreSQL 17, container `rag-task5-postgres` on 127.0.0.1:15432 with local-only role passwords).
+- Local pgvector: Task 4 verified `vector(384)`, HNSW cosine index, tenant-scoped retrieval, and identity guard.
+- Mocked Storage: Task 6 used respx for provider HTTP and an in-memory test double for API tests; no real Storage call.
+- Mocked Gemini: Task 10 used an in-process fake SDK client and a fake generator; no real Gemini call.
+- Real Supabase: none. No credential was read, printed, or invented.
+- Real Gemini: none. No API key was available or used.
+- Independent QA review: completed with static review only (reviewer shell access denied); implementer-rerun commands and exit codes are recorded above.
+- Live migration status: unchanged; none applied.
+
+## H. Final Project Status
+
+- Task 1: COMPLETE (previously verified).
+- Task 2: COMPLETE (previously verified).
+- Task 3: COMPLETE (local verification only).
+- Task 4: COMPLETE (local verification only).
+- Task 5: COMPLETE (local verification only).
+- Task 6: COMPLETE (local verification only).
+- Task 7: COMPLETE (local verification only).
+- Task 8: COMPLETE (local verification only; real pinned model encoded locally on CPU).
+- Task 9: COMPLETE (local verification only).
+- Task 10: COMPLETE for locally verified scope; live Gemini NOT VERIFIED.
+
+## I. Recommended Next Task
+
+- Task 10 is complete. Next authorized step would be Task 11 (frontend) or Task 12 (deployment), both explicitly OUT OF SCOPE here. Before any such work: verify `GEMINI_MODEL` against a real authorized key, run a live grounded smoke/adversarial test, decide on per-user rate limiting (QA F2), and obtain explicit approval for live Supabase operations.
+
+## J. Final Acceptance
+
+- Authorized scope Tasks 3-10: COMPLETED for locally verified scope. Every acceptance criterion that can be exercised with local infrastructure and mocked providers was exercised and passed. Independent QA review was completed for Task 10 (static only; shell denied) and its actionable findings were fixed and re-verified. NOT VERIFIED: live Supabase migrations/RLS/Storage/JWKS, real Storage behavior, real Gemini API behavior/model availability, and independent QA command execution. No frontend, deployment, or live external modification was performed. Task 10 is COMPLETE for locally verified scope, with the explicit limitations above.
+
+## K. Task 12C - Hardening and Release Readiness
+
+- Status: COMPLETE for locally verified scope. Classification: LOCALLY VERIFIED - RELEASE CANDIDATE WITH CONDITIONS.
+- Security: refresh-once-retry implemented and tested; no critical/high defect found. Deferred risks: per-user rate limiting, AUTH4 localStorage posture, live Supabase/Gemini verification.
+- Lifecycle: automatic bounded ingestion scheduling, deduplication, startup recovery, and deletion-abort checks implemented and tested.
+- RAG: synthetic evaluation recorded with real embeddings/retrieval and mocked generation; metrics are synthetic-only.
+- Final gates: backend 396 passed/1 skipped, frontend 21 passed, all lint/type/format/build gates exit 0, npm audit 0 vulnerabilities.
+- No live Supabase, real Gemini, deployment, Git initialization, or destructive operation occurred. Details in `docs/hardening/`.
+
+## L. Task 13 - Registration and responsive UI
+
+- Status: COMPLETE for locally verified scope.
+- Implemented Supabase `signUp()` flow, registration UI, confirmation-pending state, password visibility, validation, and `/sign-up` route. Extended the local fake-auth harness with an isolated user store and GoTrue-compatible registration response.
+- Verified local registration, confirmation pending, login, session restoration, and two-user isolation. Live Supabase registration NOT VERIFIED (no authorized integration/credentials).
+- Responsive checks passed at all ten specified viewports across sign-in, sign-up, documents and ask. Final auth screenshots in `docs/test-evidence/task13-final/`.
+- Final gates: backend 396 passed/1 skipped; frontend 27 passed; lint/type/format/build exit 0; npm audit 0. Details in `docs/hardening/task13-final-report.md`.

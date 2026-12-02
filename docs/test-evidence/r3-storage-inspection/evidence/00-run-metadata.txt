@@ -1,0 +1,44 @@
+R3 Stage 1 — read-only Storage inspection
+Sanitized run metadata.
+The DSN was read from DATABASE_URL_DIRECT in the process environment and never written here.
+The target reference was compared in memory; only the boolean is recorded.
+
+{
+  "main": {
+    "started_at_utc": "2026-12-01T08:56:44.423102+00:00",
+    "script_sha256": "d1baf9736c50629241dd3facb8e393b5bc960ed272dc3a723d0b61d7f77595f7",
+    "dsn_present": true,
+    "read_only_required": true,
+    "storage_api_called": false,
+    "object_rows_read": false,
+    "default_transaction_read_only": "on",
+    "transaction_read_only": "on",
+    "read_only_mode": "explicit BEGIN READ ONLY",
+    "read_only_verified": true
+  },
+  "extra_started_at_utc": "2026-12-01T08:58:25.211199+00:00",
+  "extra2_started_at_utc": "2026-12-01T09:04:47.841387+00:00",
+  "extra3_started_at_utc": "2026-12-01T09:05:51.045788+00:00",
+  "extra4_started_at_utc": "2026-12-01T09:07:12.918340+00:00",
+  "read_only_transactions": {
+    "main": true,
+    "extra": "on",
+    "extra2": "on",
+    "extra3": "on",
+    "extra4": "on"
+  },
+  "target": {
+    "host_kind": "supabase_direct",
+    "ref_matches_documented_preflight": true,
+    "port_is_5432": true,
+    "sslmode_set_in_dsn": false
+  },
+  "safety": {
+    "storage_api_called": false,
+    "object_name_or_path_rows_read": false,
+    "object_counts_only": true,
+    "ddl_dml_grant_revoke_executed": false,
+    "role_switch_executed": false,
+    "temporary_privilege_probes_executed": false
+  }
+}

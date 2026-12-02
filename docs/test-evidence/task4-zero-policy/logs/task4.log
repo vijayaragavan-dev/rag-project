@@ -1,0 +1,35 @@
+### apply 00_stubs.sql
+### apply 20261128120000_extensions_and_roles.sql
+### apply 20261128120100_tables.sql
+### apply 20261128120200_functions_triggers.sql
+### apply 20261128120300_indexes.sql
+### apply 20261128120400_rls_policies.sql
+### apply 20261128120500_grants.sql
+### apply 20261128120600_match_document_chunks.sql
+### apply 20261128120700_storage.sql
+ok: clean apply of stubs + 8 migrations
+ok: vector_version = 0.8.7
+ok: public_tables = 4
+ok: vector_column = vector(384)
+ok: rls_documents = t
+ok: rls_chunks = t
+ok: rls_conversations = t
+ok: rls_messages = t
+ok: storage_policies = 0
+ok: bucket_private = f
+ok: bucket_exists = 1
+ok: hnsw_index = 1
+ok: match_execute_app_user = t
+ok: match_execute_anon = f
+ok: app_user_no_auth_schema = f
+ok: app_user_no_chunk_insert = f
+ok: app_worker_chunk_insert = t
+ok: failure_injection_rc = 3
+ok: failure_rollback_tables = 0
+ok: fixture_documents = 2
+ok: fixture_chunks = 2
+ok: rls_documents_user_a = aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+ok: rls_chunks_user_a = 4d65554e-584d-4524-a7bc-688521a746f2
+ok: retrieval_tenant_isolation = 4d65554e-584d-4524-a7bc-688521a746f2
+ok: mismatched p_user_id rejected
+overall=PASS

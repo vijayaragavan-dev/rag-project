@@ -1,0 +1,37 @@
+# R3 Stage 1 evidence — 01-connection-and-read-only.txt
+
+### identity
+SQL:
+select
+          current_database() as database,
+          current_user as current_user,
+          session_user as session_user,
+          version() as version,
+          current_setting('server_version_num') as server_version_num,
+          pg_is_in_recovery() as in_recovery,
+          current_setting('default_transaction_read_only') as default_transaction_read_only,
+          current_setting('transaction_read_only') as transaction_read_only,
+          pg_backend_pid() as backend_pid,
+          inet_server_port() as server_port
+rows=1
+{"database": "postgres", "current_user": "postgres", "session_user": "postgres", "version": "PostgreSQL 17.12 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit", "server_version_num": "170012", "in_recovery": false, "default_transaction_read_only": "on", "transaction_read_only": "on", "backend_pid": 251407, "server_port": 5432}
+
+### session_settings
+SQL:
+select
+          current_setting('default_transaction_read_only') as default_transaction_read_only,
+          current_setting('transaction_read_only') as transaction_read_only,
+          current_setting('statement_timeout') as statement_timeout,
+          current_setting('lock_timeout') as lock_timeout,
+          current_setting('search_path') as search_path,
+          current_setting('row_security') as row_security
+rows=1
+{"default_transaction_read_only": "on", "transaction_read_only": "on", "statement_timeout": "20s", "lock_timeout": "5s", "search_path": "\"\\$user\", public, extensions", "row_security": "on"}
+
+### tls
+SQL:
+select ssl, version, cipher, bits
+        from pg_stat_ssl
+        where pid = pg_backend_pid()
+rows=1
+{"ssl": true, "version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "bits": 256}

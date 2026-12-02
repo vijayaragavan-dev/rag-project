@@ -1,0 +1,1564 @@
+# MASTER EXECUTION SPECIFICATION
+# ENTERPRISE AI KNOWLEDGE ASSISTANT — TASKS 3 TO 9
+
+## 1. PRIMARY OBJECTIVE
+
+You are operating inside the existing Enterprise AI Knowledge Assistant project.
+
+Your responsibility is to implement Tasks 3, 4, 5, 6, 7, 8 and 9 sequentially, from authentication through the RAG retrieval engine.
+
+This is an authorized multi-task engineering execution.
+
+You must:
+- Read this entire file before making changes.
+- Inspect the existing project and understand its architecture.
+- Reuse existing agents, skills, MCP servers, configurations and implementation patterns.
+- Execute tasks sequentially.
+- Complete, test, review and document each task before moving to the next.
+- Automatically fix implementation and test failures where possible.
+- Continue execution without requiring another user prompt when the task is within the authorized scope.
+- Record unresolved limitations, blockers, assumptions and incomplete verification in the root `report.txt`.
+- Never falsely report a task as completed.
+
+Do not stop after completing one task simply to request another prompt.
+
+However, do not bypass a genuine dependency, security boundary or authorization requirement merely to maintain execution continuity.
+
+The goal is a reliable, maintainable and professionally engineered application, not simply a large number of generated files.
+
+---
+
+# 2. FIRST: PROJECT DISCOVERY AND EXISTING STATE
+
+Before implementing anything, inspect the complete relevant project structure.
+
+Read and understand:
+
+- AGENTS.md
+- opencode.json
+- backend/README.md
+- backend/pyproject.toml
+- backend/uv.lock
+- backend/app/
+- backend/tests/
+- docs/architecture/
+- docs/adr/
+- docs/implementation-plans/
+- docs/security-audit-remediation.md
+- docs/progress.md
+- supabase/migrations/
+- supabase/tests/
+- .opencode/ existing agent and skill directories
+
+Inspect the actual repository structure instead of assuming directory names.
+
+Read all existing architecture decisions, database contracts, API contracts, security decisions, migration designs and previous task reports relevant to Tasks 3–9.
+
+## Existing completed work
+
+Task 1 — FastAPI foundation: COMPLETE.
+
+Task 2 — PostgreSQL integration: COMPLETE.
+
+Task 2 has 182 passing offline tests and 3 passing disposable PostgreSQL integration tests. Preserve its verified behavior.
+
+The existing implementation includes:
+- FastAPI application.
+- Pydantic settings.
+- Application lifespan.
+- Structured logging.
+- Request ID middleware.
+- Standard error responses.
+- Security headers.
+- Health endpoint.
+- Database engine and connection pooling.
+- Async SQLAlchemy Core.
+- asyncpg driver.
+- Database dependency injection.
+- Real PostgreSQL readiness check at /ready.
+- Database timeout and error handling.
+- Existing test suite.
+
+Do not recreate or unnecessarily redesign these components.
+
+Preserve all existing working functionality.
+
+## Existing approved technology
+
+Use the approved stack:
+
+Backend:
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy Core
+- asyncpg
+- pytest
+- Ruff
+- mypy
+
+Database:
+- Supabase PostgreSQL
+- pgvector
+- Existing approved SQL migrations
+
+Document processing:
+- PyMuPDF for PDF.
+- An appropriate DOCX parsing library.
+- Standard safe TXT processing.
+
+Embedding:
+- sentence-transformers/all-MiniLM-L6-v2
+- Approved pinned model revision:
+  1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+- Embedding dimension: 384.
+
+AI generation:
+- Google Gemini is reserved for Task 10.
+- Do not implement Gemini generation in Tasks 3–9.
+
+Frontend:
+- React, TypeScript and Tailwind CSS are reserved for Task 11.
+
+Do not replace approved technologies without a documented technical reason and explicit authorization.
+
+---
+
+# 3. AGENT, SKILL AND MCP USAGE
+
+You have permission to use the existing OpenCode agents and skills to perform these tasks.
+
+Use specialized agents where appropriate.
+
+Existing agents include:
+- rag-project-manager
+- rag-architect
+- backend-specialist
+- rag-specialist
+- database-specialist
+- frontend-specialist
+- qa-security-reviewer
+
+Existing skills include:
+- fastapi-development
+- testing-and-security
+- rag-development
+- document-processing
+- embedding-generation
+- gemini-integration
+- vector-database
+- react-development
+
+Use the relevant existing skills. Do not create duplicates.
+
+Suggested agent assignments:
+
+| Task | Primary agents |
+|---|---|
+| Task 3 | backend-specialist, rag-architect, qa-security-reviewer |
+| Task 4 | database-specialist, rag-architect, qa-security-reviewer |
+| Task 5 | backend-specialist, database-specialist |
+| Task 6 | backend-specialist, database-specialist, qa-security-reviewer |
+| Task 7 | rag-specialist, backend-specialist |
+| Task 8 | rag-specialist, backend-specialist |
+| Task 9 | rag-specialist, database-specialist, rag-architect, qa-security-reviewer |
+
+The project manager must coordinate execution and validate all task acceptance criteria.
+
+## MCP policy
+
+Inspect existing MCP configurations before installing anything.
+
+You may use already configured MCP servers where relevant.
+
+If an additional MCP server is genuinely required:
+1. Search for an appropriate existing integration.
+2. Check its official documentation and purpose.
+3. Verify compatibility with the installed OpenCode version.
+4. Prefer trusted, official or well-maintained integrations.
+5. Use the minimum permissions necessary.
+6. Avoid duplicate MCP servers.
+7. Record any installation or configuration changes.
+
+You may prepare and configure appropriate MCP integrations within the available authorized environment.
+
+Do not:
+- Install random MCP servers.
+- expose credentials to MCP tools.
+- give external tools unrestricted filesystem or database access.
+- introduce unnecessary paid services.
+- modify unrelated OpenCode installations or configurations.
+- modify the existing plain `opencode` or other isolated OpenCode versions.
+
+If an MCP integration requires account authorization, paid access or a sensitive permission, record the requirement and continue without it when a safe alternative exists.
+
+MCP installation is optional, not a mandatory deliverable.
+
+---
+
+# 4. GLOBAL ENGINEERING RULES
+
+These rules apply to every task.
+
+## 4.1 Preserve the existing architecture
+
+- Inspect before editing.
+- Modify existing files when appropriate.
+- Avoid unnecessary new abstractions.
+- Do not duplicate existing functionality.
+- Do not introduce a second database connection system.
+- Do not introduce ORM models or declarative ORM architecture.
+- Continue using SQLAlchemy Core.
+- Preserve the existing error response format.
+- Preserve request ID handling.
+- Preserve structured logging.
+- Preserve existing health and readiness behavior.
+
+## 4.2 Code quality
+
+All implementation must be:
+- Type-safe.
+- Asynchronous where appropriate.
+- Modular.
+- Testable.
+- Secure by default.
+- Maintainable.
+- Documented.
+- Consistent with existing project conventions.
+
+Avoid:
+- Placeholder implementations.
+- Fake business logic.
+- Hardcoded secrets.
+- Unnecessary dependencies.
+- Duplicate code.
+- Broad exception handling that hides defects.
+- Silent failure.
+- Unbounded resource consumption.
+- Unnecessary abstractions.
+
+## 4.3 Testing
+
+Every task must include appropriate tests.
+
+Use:
+- Unit tests.
+- API tests.
+- Integration tests.
+- Security tests.
+- Negative tests.
+- Failure-path tests.
+- Regression tests.
+
+Use disposable local infrastructure for database integration tests.
+
+Do not claim a test passed unless it was actually executed and its result recorded.
+
+Do not delete or weaken existing tests to make a new implementation pass.
+
+## 4.4 Security
+
+Security must be implemented throughout the application.
+
+Never:
+- Trust a user ID supplied by the request body as authenticated identity.
+- Trust unverified JWT claims.
+- expose passwords, JWTs, API keys or database URLs.
+- log document contents unnecessarily.
+- expose another user's documents or chunks.
+- construct unsafe SQL through string interpolation.
+- accept arbitrary file paths.
+- allow unbounded file processing.
+- allow unrestricted document downloads.
+- disable RLS to make a test pass.
+- bypass authorization checks.
+
+Use parameterized SQL and explicit ownership checks.
+
+## 4.5 Dependency management
+
+Before adding a dependency:
+- Check whether the functionality already exists.
+- Check compatibility with the current Python version.
+- Check maintenance and security status.
+- Prefer the smallest suitable dependency.
+- Pin and lock dependencies using the existing project workflow.
+
+Update uv.lock whenever dependencies change.
+
+Do not install dependencies merely because they are popular.
+
+## 4.6 Scope control
+
+Do not implement:
+- Frontend UI.
+- Gemini answer generation.
+- Chat conversation interface.
+- Production deployment.
+- Unrelated features.
+- Features belonging to Tasks 10–12.
+
+The deliverable of Task 9 is a working RAG retrieval engine, not a complete AI chat application.
+
+---
+
+# 5. EXECUTION AND CONTINUATION POLICY
+
+Execute Tasks 3–9 in the exact order below.
+
+For each task:
+
+1. Inspect existing implementation.
+2. Read applicable architecture documents and skills.
+3. Prepare a short internal implementation plan.
+4. Delegate appropriate work to existing specialized agents.
+5. Implement the task.
+6. Write tests.
+7. Execute tests.
+8. Fix failures.
+9. Run relevant lint, formatting and type checks.
+10. Perform security review.
+11. Update documentation.
+12. Record actual results in report.txt.
+13. Mark the task COMPLETE, PARTIALLY COMPLETE or BLOCKED.
+14. Only then evaluate the next task.
+
+## Continue automatically
+
+If a task has a limitation:
+- Record it accurately in report.txt.
+- Identify its impact.
+- Identify the required resolution.
+- Continue with independent work that does not depend on the unresolved capability.
+
+If a limitation blocks a downstream task:
+- Do not pretend that the downstream feature works.
+- Do not create fake integrations or mock production behavior.
+- Complete only the safe, independently testable parts.
+- Mark the dependent work BLOCKED or PARTIALLY COMPLETE.
+- Continue with other independent work if possible.
+
+Do not wait for another prompt for normal implementation decisions.
+
+## Stop conditions
+
+Stop only when:
+- All seven tasks have been evaluated and completed as far as safely possible.
+- A critical security defect cannot be safely contained.
+- A destructive or externally persistent action would require user approval.
+- Required external access is unavailable and no safe local alternative exists.
+- Continuing would violate the approved architecture or authorization boundaries.
+
+If stopping is necessary, explain exactly why in report.txt.
+
+---
+
+# TASK 3 — JWT AUTHENTICATION AND AUTHORIZATION
+
+## Objective
+
+Implement secure Supabase JWT authentication for the FastAPI backend.
+
+Authentication must establish a trusted user identity before any protected document or retrieval operation is permitted.
+
+## 3.1 JWT verification
+
+Implement a dedicated authentication module.
+
+Requirements:
+- Verify JWT signatures cryptographically.
+- Support the actual Supabase signing-key configuration.
+- Support the configured asymmetric signing algorithm, including ES256 where applicable.
+- Handle key rotation using the appropriate trusted JWKS mechanism.
+- Support legacy HS256 only if the existing project configuration and official Supabase behavior require it.
+- Never accept an algorithm merely because the token header requests it.
+- Reject unsigned tokens.
+- Reject unsupported algorithms.
+- Reject invalid signatures.
+- Validate issuer.
+- Validate audience.
+- Validate expiration.
+- Validate not-before when present.
+- Validate required claims.
+- Handle missing, malformed and unavailable signing keys safely.
+- Implement bounded JWKS retrieval and caching if applicable.
+- Prevent untrusted token headers from controlling network requests.
+
+Use the official project configuration and current Supabase authentication contract.
+
+Do not hardcode the signing key, JWT secret, issuer or production credentials.
+
+Do not assume that the local signing-key configuration is identical to production.
+
+## 3.2 Authentication dependency
+
+Implement reusable FastAPI dependencies.
+
+Expected behavior:
+- Extract Bearer tokens from Authorization headers.
+- Verify the token before constructing the authenticated identity.
+- Expose a typed authenticated-user context.
+- Extract the verified Supabase subject UUID.
+- Preserve relevant verified claims only.
+- Reject invalid authentication before protected business logic executes.
+
+Never accept user identity from arbitrary request-body fields, query parameters or unverified headers.
+
+## 3.3 Error behavior
+
+Implement consistent authentication errors.
+
+Expected cases:
+- Missing token.
+- Malformed Authorization header.
+- Expired token.
+- Invalid signature.
+- Wrong issuer.
+- Wrong audience.
+- Invalid subject.
+- Unsupported algorithm.
+- JWKS unavailable.
+- Invalid token claims.
+
+Use the existing API error envelope.
+
+Do not expose token contents, signing keys or internal cryptographic exceptions.
+
+Differentiate invalid credentials from temporary authentication infrastructure failures where appropriate.
+
+## 3.4 Authorization
+
+Introduce reusable authorization checks.
+
+Establish:
+- Authenticated identity.
+- Resource ownership verification.
+- User-scoped database operations.
+- Explicit authorization boundaries.
+
+Design for future document, chunk and conversation ownership.
+
+Do not implement document CRUD in this task.
+
+## 3.5 Tests
+
+Include:
+- Valid ES256 token.
+- Valid supported legacy token if applicable.
+- Invalid signature.
+- Expired token.
+- Wrong issuer.
+- Wrong audience.
+- Missing subject.
+- Malformed token.
+- Missing Bearer header.
+- Unsupported algorithm.
+- JWKS key selection.
+- Key rotation.
+- JWKS timeout or failure.
+- User identity cannot be overridden by request data.
+- Protected route rejects unauthenticated requests.
+- Authorization denies a different user's resource.
+
+Use generated local test keys and deterministic fixtures.
+
+Do not use real production tokens or secrets in tests.
+
+## 3.6 Acceptance criteria
+
+Task 3 is COMPLETE only when:
+- JWT verification is cryptographically correct.
+- Claims are validated.
+- Authenticated identity is derived exclusively from verified claims.
+- Authentication dependencies are reusable.
+- Error responses are safe.
+- Security tests pass.
+- Existing Task 1 and Task 2 tests still pass.
+
+---
+
+# TASK 4 — DATABASE SCHEMA, MIGRATION AND RLS READINESS
+
+## Objective
+
+Review the existing database foundation and prepare it for secure document ingestion and retrieval.
+
+Do not redesign the database unnecessarily.
+
+Read all existing migrations and ADRs before changing anything.
+
+## 4.1 Existing migration review
+
+Review all eight existing migration files.
+
+Verify:
+- Table relationships.
+- Foreign keys.
+- Constraints.
+- Indexes.
+- Vector dimension.
+- Vector search function.
+- User ownership.
+- RLS policies.
+- Grants and revokes.
+- Trigger behavior.
+- Storage architecture.
+- Function execution privileges.
+- Role permissions.
+- Migration ordering.
+- Transaction behavior.
+
+Respect the existing O20 identity helper and R1/R2 migration remediation.
+
+Respect ADR 0003 — private Storage with backend-controlled access.
+
+Do not restore the previously rejected direct-client Storage SELECT policy.
+
+## 4.2 Resolve relevant blockers
+
+Review the existing security-audit remediation tracker.
+
+Prioritize blockers that affect Tasks 5–9.
+
+Investigate:
+- Citation target ownership and document/chunk consistency.
+- Account deletion and Storage cleanup.
+- Worker cross-tenant metadata access if workers are introduced.
+- Retrieval query tenant filtering.
+- Vector search post-filter behavior.
+- hnsw.ef_search transaction configuration.
+- Migration rerun and transaction semantics.
+- Storage access architecture.
+- Function grants and claim precedence.
+
+Do not expand the task into an unrelated database research project.
+
+For each finding:
+- Determine whether it affects the upcoming implementation.
+- Identify the correct minimal fix.
+- Implement and test only changes necessary for safe functionality.
+- Document remaining limitations.
+
+## 4.3 Migration safety
+
+You may:
+- Edit migration files when justified.
+- Create new ordered migrations.
+- Add rollback or remediation documentation.
+- Test all migrations locally.
+- Use disposable PostgreSQL and pgvector.
+- Validate RLS and privilege behavior using test roles.
+
+You MUST NOT:
+- Apply migrations to the live Supabase project.
+- Create persistent live database objects.
+- Change live roles or grants.
+- Create a live Storage bucket.
+- Create or modify live policies.
+- Delete live data.
+- Execute destructive live SQL.
+
+Live migration execution requires separate explicit user approval.
+
+Do not use production credentials for local tests.
+
+## 4.4 Local migration verification
+
+Use a disposable PostgreSQL environment.
+
+Verify:
+- Clean application of migrations.
+- Failure rollback.
+- Expected object creation.
+- RLS enforcement.
+- Role privileges.
+- User isolation.
+- Vector extension availability.
+- Vector index and query behavior.
+- Retrieval function correctness.
+- Schema consistency.
+
+Do not assume the local pgvector version matches Supabase.
+
+Record version differences.
+
+## 4.5 Acceptance criteria
+
+Task 4 is COMPLETE only for the locally verified and documented scope.
+
+Clearly distinguish:
+- Local schema readiness.
+- Local RLS verification.
+- Supabase-specific unverified behavior.
+- Live migration approval still required.
+
+A locally passing migration suite is not evidence of successful live Supabase deployment.
+
+---
+
+# TASK 5 — DOCUMENT MANAGEMENT API
+
+## Objective
+
+Implement secure document metadata management.
+
+Users must be able to manage their own documents without accessing other users' data.
+
+## 5.1 API design
+
+Implement endpoints consistent with the existing API contract.
+
+Expected capabilities:
+
+- Create document metadata.
+- List authenticated user's documents.
+- Retrieve a document by ID.
+- Update allowed document metadata.
+- Delete a document through a safe lifecycle.
+- Retrieve document processing status.
+- Support pagination and bounded result sizes.
+
+Use the existing API versioning convention.
+
+Do not invent incompatible endpoint structures.
+
+## 5.2 Data model and validation
+
+Use the approved database schema.
+
+Validate:
+- Document IDs.
+- File names.
+- MIME types.
+- File sizes.
+- Processing status.
+- Timestamps.
+- Ownership.
+- Allowed metadata fields.
+
+Use UUIDs where specified by the architecture.
+
+Do not trust client-supplied ownership IDs.
+
+## 5.3 Authorization
+
+Every document query must enforce authenticated user ownership.
+
+Requirements:
+- User A cannot list User B's documents.
+- User A cannot retrieve User B's document.
+- User A cannot update User B's document.
+- User A cannot delete User B's document.
+- Document ID guessing must not expose another user's information.
+
+Use safe not-found or forbidden behavior consistent with the security contract.
+
+Do not depend only on frontend restrictions.
+
+## 5.4 Database behavior
+
+Use SQLAlchemy Core and the existing database dependency.
+
+Use parameterized statements.
+
+Ensure transaction handling is correct.
+
+Do not introduce ORM models or a second connection pool.
+
+Implement safe pagination and appropriate indexes based on the approved schema.
+
+## 5.5 Deletion lifecycle
+
+Deletion must be designed around:
+- Document metadata.
+- Associated chunks.
+- Embeddings.
+- Storage objects.
+- Processing jobs.
+
+Avoid orphaned records and inaccessible files.
+
+If complete Storage cleanup cannot be safely implemented before Task 6, document the lifecycle and implement the coordinated behavior when Storage becomes available.
+
+Never claim deletion is complete if the actual stored file remains.
+
+## 5.6 Tests
+
+Include:
+- Create document.
+- List documents.
+- Retrieve document.
+- Update allowed metadata.
+- Delete document.
+- Invalid IDs.
+- Invalid metadata.
+- Pagination.
+- Unauthenticated access.
+- Cross-user access.
+- Database failure.
+- Transaction rollback.
+- Duplicate or conflicting records.
+
+## 5.7 Acceptance criteria
+
+Task 5 is COMPLETE only when document metadata operations work against the local test database and user isolation tests pass.
+
+---
+
+# TASK 6 — PRIVATE DOCUMENT STORAGE
+
+## Objective
+
+Implement backend-controlled private document storage using the approved Supabase Storage architecture.
+
+Read ADR 0003 and its implementation plan carefully.
+
+## 6.1 Storage architecture
+
+The approved design is:
+
+- Private Storage bucket.
+- No direct client Storage SELECT policy.
+- Backend-controlled authorization.
+- Short-lived signed download URLs.
+- Backend authorization before issuing a signed URL.
+- No public document access.
+
+Do not change this architecture.
+
+## 6.2 Storage adapter
+
+Implement a modular Storage service.
+
+Requirements:
+- Upload document objects.
+- Download or generate authorized signed URLs.
+- Delete stored objects.
+- Validate bucket and object paths.
+- Handle provider failures.
+- Use bounded timeouts.
+- Avoid leaking provider credentials.
+- Support test doubles.
+
+Keep provider-specific logic isolated from document business logic.
+
+Use an appropriate supported Supabase Storage integration.
+
+Do not invent SDK methods. Verify the actual installed SDK API and its version.
+
+## 6.3 Upload security
+
+Enforce:
+- Allowed extensions.
+- MIME validation.
+- File-size limits.
+- Safe filenames.
+- Random or UUID-based object paths.
+- User-scoped storage paths.
+- No path traversal.
+- No arbitrary filesystem access.
+- No public bucket access.
+
+Do not rely exclusively on client-provided MIME types.
+
+Implement streaming or bounded memory handling where supported.
+
+Prevent oversized uploads from consuming excessive resources.
+
+## 6.4 Signed downloads
+
+Before issuing a signed URL:
+1. Authenticate the user.
+2. Retrieve the document metadata.
+3. Verify ownership.
+4. Verify document availability.
+5. Generate a short-lived signed URL.
+
+Treat signed URLs as bearer credentials.
+
+Do not:
+- Log signed URLs.
+- Persist signed URL tokens.
+- Return URLs without ownership checks.
+- Issue unnecessarily long expirations.
+- Claim that issued URLs can be revoked immediately unless verified provider behavior supports it.
+
+Apply no-store response behavior and safe download disposition where supported.
+
+Record the expiry contract.
+
+## 6.5 Deletion and consistency
+
+Coordinate database and Storage deletion.
+
+Prevent:
+- Orphaned Storage objects.
+- Metadata pointing to nonexistent files.
+- Cross-user deletion.
+- Silent partial deletion.
+
+Where distributed transactions are unavailable, implement an explicit recoverable deletion state or cleanup mechanism.
+
+Do not falsely claim atomicity across PostgreSQL and Storage.
+
+## 6.6 Storage limitations
+
+Live Storage behavior is currently unverified.
+
+Do not access or modify live Supabase Storage without separate explicit approval.
+
+Use local fakes or a compatible isolated test environment.
+
+If real Supabase behavior cannot be verified, mark it NOT VERIFIED in report.txt.
+
+## 6.7 Tests
+
+Include:
+- Valid upload.
+- Invalid file type.
+- Oversized file.
+- Malicious filename.
+- Unsafe object path.
+- Ownership validation.
+- Signed URL generation.
+- Signed URL expiry configuration.
+- Unauthorized download.
+- Object deletion.
+- Provider timeout.
+- Partial deletion.
+- Retry and cleanup behavior.
+
+## 6.8 Acceptance criteria
+
+Task 6 is COMPLETE for locally verified behavior only.
+
+Clearly distinguish Storage adapter tests from real Supabase Storage verification.
+
+---
+
+# TASK 7 — DOCUMENT PROCESSING PIPELINE
+
+## Objective
+
+Implement a reliable document-processing pipeline that extracts clean text and produces structured chunks suitable for embedding and retrieval.
+
+Supported formats:
+- PDF.
+- DOCX.
+- TXT.
+
+## 7.1 Processing architecture
+
+Implement separate modular components for:
+- Document loading.
+- File validation.
+- Text extraction.
+- Text normalization.
+- Page and section metadata.
+- Chunking.
+- Processing status.
+- Error handling.
+
+Avoid one giant processing function.
+
+## 7.2 PDF processing
+
+Use PyMuPDF.
+
+Requirements:
+- Extract text page by page.
+- Preserve page numbers.
+- Handle empty pages.
+- Handle scanned/image-only PDFs gracefully.
+- Detect malformed or encrypted PDFs.
+- Avoid silently producing empty successful results.
+- Bound document size and page count.
+- Handle extraction failures safely.
+
+Do not introduce OCR unless separately justified and documented.
+
+Mark scanned PDFs as unsupported or partially processable when OCR is not implemented.
+
+## 7.3 DOCX processing
+
+Use an appropriate DOCX parser.
+
+Preserve:
+- Paragraph order.
+- Headings where available.
+- Table content where practical.
+- Useful structural metadata.
+
+Handle malformed files and unsupported content gracefully.
+
+## 7.4 TXT processing
+
+Requirements:
+- Detect or explicitly define supported text encoding behavior.
+- Handle Unicode.
+- Normalize line endings.
+- Preserve useful paragraph boundaries.
+- Reject binary or invalid text inputs.
+
+## 7.5 Text normalization
+
+Implement conservative normalization.
+
+Do not destroy:
+- Meaningful whitespace.
+- Paragraph boundaries.
+- Table relationships.
+- Important punctuation.
+- Technical code snippets.
+
+Avoid aggressive cleaning that changes document meaning.
+
+## 7.6 Chunking
+
+Implement configurable chunking.
+
+Requirements:
+- Token-aware or well-justified bounded character chunking.
+- Configurable chunk size.
+- Configurable overlap.
+- No unbounded chunks.
+- Preserve document ordering.
+- Preserve page references.
+- Preserve heading or section metadata when available.
+- Avoid duplicate or empty chunks.
+- Ensure deterministic results for identical input and settings.
+
+Choose defaults based on the retrieval and embedding model rather than arbitrary values.
+
+Document the trade-offs.
+
+## 7.7 Processing status and failure handling
+
+Support meaningful statuses, such as:
+- pending
+- processing
+- completed
+- failed
+
+Use the existing schema's approved status vocabulary if it differs.
+
+Prevent invalid status transitions.
+
+Make processing retry behavior explicit.
+
+Avoid leaving documents permanently marked as processing after an exception.
+
+Do not claim a file was processed successfully if extraction yielded no usable content.
+
+## 7.8 Tests
+
+Create representative fixtures for:
+- Normal PDF.
+- Multi-page PDF.
+- Empty PDF.
+- Scanned PDF.
+- Encrypted PDF.
+- Malformed PDF.
+- DOCX with headings.
+- DOCX with tables.
+- TXT with Unicode.
+- Empty TXT.
+- Invalid file.
+- Oversized document.
+- Chunk overlap.
+- Page reference preservation.
+- Deterministic chunking.
+- Extraction failure.
+
+## 7.9 Acceptance criteria
+
+Task 7 is COMPLETE when all supported document types produce structured, deterministic and tested processing output, with unsupported cases reported accurately.
+
+---
+
+# TASK 8 — EMBEDDING GENERATION
+
+## Objective
+
+Implement local embedding generation using the approved sentence-transformers model.
+
+Model:
+sentence-transformers/all-MiniLM-L6-v2
+
+Approved pinned revision:
+1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+
+Expected vector dimension:
+384.
+
+## 8.1 Model loading
+
+Implement a reusable embedding service.
+
+Requirements:
+- Load the model lazily.
+- Reuse one model instance per process.
+- Avoid loading a new model for every request.
+- Support CPU execution.
+- Detect model-loading failures.
+- Validate the expected model revision.
+- Avoid unexpected downloads during production startup.
+- Document model cache and offline behavior.
+
+The application must not require a dedicated GPU.
+
+## 8.2 Embedding generation
+
+Requirements:
+- Generate embeddings for document chunks.
+- Support bounded batches.
+- Normalize inputs consistently.
+- Validate empty text.
+- Validate output dimensions.
+- Validate finite numeric values.
+- Handle inference errors safely.
+- Support deterministic processing under fixed model and settings.
+- Avoid unbounded memory usage.
+
+Use inference mode and suitable batching.
+
+Do not introduce unnecessary model complexity.
+
+## 8.3 Persistence
+
+Persist embeddings using the approved PostgreSQL pgvector schema.
+
+Requirements:
+- Correct 384-dimensional vector representation.
+- Correct document and chunk relationships.
+- Correct ownership metadata.
+- Transaction-safe persistence.
+- Batch insertion.
+- No duplicate chunk embeddings.
+- Safe retries.
+
+Never persist embeddings for a document that failed processing without an explicit documented partial-success design.
+
+## 8.4 Resource management
+
+Document:
+- Model loading time.
+- CPU inference behavior.
+- Memory usage where measurable.
+- Batch size.
+- Cache behavior.
+
+Do not claim performance numbers without measurement.
+
+Avoid loading multiple model instances accidentally.
+
+## 8.5 Tests
+
+Include:
+- Correct vector dimensions.
+- Empty input.
+- Invalid output.
+- Non-finite values.
+- Batch processing.
+- Model loading failure.
+- Model cache reuse.
+- Persistence behavior.
+- Retry behavior.
+- Duplicate prevention.
+- Database failure.
+- CPU-only execution.
+
+Use small deterministic mocks for unit tests.
+
+Include at least one actual model integration test when the model is available and can be loaded safely.
+
+If the model cannot be downloaded because network access is unavailable, record this as NOT VERIFIED rather than replacing it with fake embeddings.
+
+## 8.6 Acceptance criteria
+
+Task 8 is COMPLETE when embeddings are generated with the approved model, dimensions are validated, and persistence works against the isolated test database.
+
+---
+
+# TASK 9 — RAG RETRIEVAL ENGINE
+
+## Objective
+
+Implement the retrieval layer that finds relevant document chunks for a user's question.
+
+This task must provide retrieval context for the future Gemini integration.
+
+Do not implement Gemini answer generation.
+
+## 9.1 Retrieval architecture
+
+Implement a dedicated retrieval service.
+
+Expected flow:
+
+User question
+    -> Authentication
+    -> Query validation
+    -> Query embedding
+    -> User-scoped vector search
+    -> Similarity ranking
+    -> Metadata and citation validation
+    -> Bounded context assembly
+    -> Structured retrieval response
+
+Keep each stage modular and testable.
+
+## 9.2 Query embedding
+
+Use the same approved embedding model and revision as Task 8.
+
+The query vector must have dimension 384.
+
+Ensure document and query embedding normalization is consistent.
+
+Reject empty or invalid queries.
+
+## 9.3 Vector search
+
+Use the approved pgvector implementation and existing retrieval function where appropriate.
+
+Requirements:
+- Parameterized database queries.
+- User-scoped retrieval.
+- Document filters.
+- Configurable top-k.
+- Bounded maximum results.
+- Similarity threshold where justified.
+- Correct vector operator and index compatibility.
+- Efficient query execution.
+- Appropriate transaction-level search configuration.
+
+Review the existing hnsw.ef_search finding.
+
+Ensure retrieval configuration is applied in the correct transaction context.
+
+Do not assume that setting a database parameter outside the transaction affects the search.
+
+## 9.4 Tenant isolation
+
+This is a critical security requirement.
+
+Every retrieval request must be scoped to the authenticated user.
+
+Never rely on:
+- Frontend filtering.
+- Client-supplied user IDs.
+- Document IDs alone.
+- Similarity scores as authorization.
+
+Test that User A cannot retrieve User B's chunks, even when the other user's chunks have a higher similarity score.
+
+Use both application authorization and the approved database security model.
+
+## 9.5 Citation integrity
+
+Every returned chunk must have valid metadata.
+
+Validate:
+- Chunk ID.
+- Document ID.
+- Authenticated ownership.
+- Page number when available.
+- Source filename.
+- Chunk text.
+- Relevant section metadata.
+
+Do not fabricate page numbers or document names.
+
+Reject or safely omit invalid citation targets.
+
+Ensure citations reference the actual source document and chunk.
+
+## 9.6 Ranking and context assembly
+
+Implement:
+- Similarity-based ranking.
+- Duplicate removal.
+- Bounded context size.
+- Configurable top-k.
+- Stable result ordering.
+- Relevant metadata preservation.
+
+Do not include entire documents unnecessarily.
+
+Do not silently truncate citations or corrupt chunk boundaries.
+
+Document ranking assumptions and thresholds.
+
+## 9.7 Retrieval API
+
+Expose a protected retrieval endpoint consistent with the existing API contract.
+
+It should:
+- Require valid authentication.
+- Validate the question.
+- Enforce user ownership.
+- Return structured retrieved chunks and citation metadata.
+- Include retrieval metadata useful for future Gemini integration.
+- Use safe error handling.
+- Avoid exposing internal SQL or database errors.
+
+Do not generate a natural-language answer in this endpoint.
+
+## 9.8 Retrieval evaluation
+
+Create a small reproducible evaluation dataset.
+
+Measure:
+- Recall@k.
+- Precision@k where appropriate.
+- Relevant chunk retrieval.
+- User isolation.
+- Citation integrity.
+- Empty-result behavior.
+- Similarity threshold behavior.
+
+Do not invent evaluation scores.
+
+If no trustworthy ground-truth dataset exists, build a clearly labeled small synthetic test fixture and distinguish it from a real-world evaluation.
+
+## 9.9 Tests
+
+Include:
+- Relevant chunk retrieval.
+- No relevant results.
+- Invalid query.
+- User isolation.
+- Cross-document filtering.
+- Top-k bounds.
+- Similarity threshold.
+- Duplicate removal.
+- Citation validation.
+- Page metadata preservation.
+- Vector dimension mismatch.
+- Database timeout.
+- Retrieval failure.
+- Empty document corpus.
+- Search configuration within transaction.
+- Regression tests for previous tasks.
+
+## 9.10 Acceptance criteria
+
+Task 9 is COMPLETE when:
+- Query embeddings are generated correctly.
+- Vector retrieval works against the isolated database.
+- Results are user-scoped.
+- Citations are validated.
+- Context assembly is bounded.
+- Evaluation and tests pass.
+- The endpoint returns retrieval context without generating an AI answer.
+
+---
+
+# 6. CROSS-TASK INTEGRATION REQUIREMENTS
+
+After completing Tasks 3–9, verify the full backend pipeline.
+
+Expected flow:
+
+1. A user provides a valid Supabase JWT.
+2. The backend verifies the JWT.
+3. The backend derives the authenticated user identity.
+4. The user creates document metadata.
+5. The backend securely stores the document.
+6. The document is processed.
+7. Text is extracted and chunked.
+8. Embeddings are generated.
+9. Chunks and embeddings are persisted.
+10. The user submits a question.
+11. The query is embedded.
+12. User-scoped vector search retrieves relevant chunks.
+13. Citation metadata is validated.
+14. The backend returns structured retrieval context.
+
+Do not include Gemini generation or frontend functionality in this integration test.
+
+Use isolated test users, local database fixtures and Storage test doubles.
+
+Verify the entire flow, not merely individual function calls.
+
+Test cross-user access throughout the complete flow.
+
+---
+
+# 7. REPORTING REQUIREMENTS
+
+Maintain one authoritative report file:
+
+report.txt
+
+Location:
+Project root.
+
+Create it if it does not exist.
+
+If it already exists, inspect it and preserve useful historical information.
+
+Do not overwrite previous verified reports blindly.
+
+Maintain a clear task-by-task execution record.
+
+## Required report structure
+
+# ENTERPRISE AI KNOWLEDGE ASSISTANT
+# TASKS 3–9 EXECUTION REPORT
+
+## A. Executive Summary
+- Execution date.
+- Overall outcome.
+- Completed tasks.
+- Partially completed tasks.
+- Blocked tasks.
+- Critical limitations.
+
+## B. Existing Project State
+- Architecture inspected.
+- Existing agents and skills reused.
+- MCP servers used.
+- Existing functionality preserved.
+
+## C. Task-by-Task Results
+
+For each task, record:
+
+1. Task name.
+2. Status: COMPLETE / PARTIALLY COMPLETE / BLOCKED.
+3. Objective.
+4. Implementation summary.
+5. Files created.
+6. Files modified.
+7. Dependencies added.
+8. Agents and skills used.
+9. Tests executed.
+10. Exact test counts.
+11. Actual command exit codes.
+12. Security review results.
+13. Limitations.
+14. Remaining work.
+15. Verification classification.
+
+## D. Test Evidence
+
+Record:
+- Unit test results.
+- API test results.
+- Integration test results.
+- Security test results.
+- Ruff results.
+- Formatting results.
+- mypy results.
+- Database test results.
+- End-to-end test results.
+
+Distinguish executed tests from tests merely written.
+
+## E. Limitations and Blockers
+
+For every limitation, include:
+
+- Task number.
+- Exact limitation.
+- Root cause.
+- Security or functionality impact.
+- Whether it blocks downstream tasks.
+- Safe workaround, if available.
+- Required future action.
+- Whether user approval is required.
+
+Never hide incomplete work.
+
+## F. Security Review
+
+Record:
+- Authentication.
+- Authorization.
+- JWT validation.
+- User isolation.
+- RLS.
+- Storage access.
+- Upload validation.
+- File processing.
+- Embedding persistence.
+- Retrieval isolation.
+- Citation integrity.
+- Secret handling.
+
+Classify findings as Critical, High, Medium, Low or Informational.
+
+## G. Database and Supabase Verification
+
+Clearly distinguish:
+- Disposable local PostgreSQL tests.
+- Local pgvector tests.
+- Mocked Storage tests.
+- Real Supabase tests.
+- Live migration status.
+
+Never claim live Supabase verification unless it actually occurred with authorization.
+
+## H. Final Project Status
+
+Show the status of Tasks 1–9.
+
+## I. Recommended Next Task
+
+Identify the correct next task based on actual completion and remaining dependencies.
+
+Do not recommend Task 10 as complete merely because Task 9 is complete.
+
+## J. Final Acceptance
+
+State whether the authorized Tasks 3–9 scope is:
+- Fully completed.
+- Partially completed.
+- Blocked.
+
+Explain the reasons.
+
+---
+
+# 8. DOCUMENTATION MAINTENANCE
+
+Update relevant documentation after each completed task.
+
+Keep these synchronized:
+- AGENTS.md
+- backend/README.md
+- docs/progress.md
+- docs/architecture/api-contracts.md
+- docs/architecture/database-design.md
+- docs/architecture/security-design.md
+- docs/architecture/authentication-and-authorization.md
+- docs/architecture/document-processing-contract.md
+- docs/architecture/rag-pipeline.md
+- docs/architecture/testing-and-evaluation-plan.md
+- docs/security-audit-remediation.md
+- Relevant ADRs and implementation plans.
+
+Only modify documents relevant to the task.
+
+Do not introduce contradictory architecture descriptions.
+
+Use actual implementation behavior, not intended future behavior, when describing completed functionality.
+
+Clearly label planned, implemented, tested and production-verified capabilities separately.
+
+---
+
+# 9. FINAL QUALITY GATES
+
+Before declaring a task COMPLETE, run the appropriate checks.
+
+At minimum, run:
+
+- uv run pytest -q
+- uv run ruff check .
+- uv run ruff format --check .
+- uv run mypy app
+- Relevant integration tests.
+- Relevant security tests.
+
+Run the complete regression suite after each task where practical and mandatory before final acceptance.
+
+If a test fails:
+1. Inspect the root cause.
+2. Fix the actual defect.
+3. Rerun the failing test.
+4. Rerun the relevant regression suite.
+5. Record the final result.
+
+Never:
+- Suppress failures without justification.
+- Skip a failing test and claim success.
+- weaken security to pass tests.
+- replace real integration behavior with a fake without labeling it.
+- report an unexecuted test as passing.
+
+If tooling is unavailable, record the exact limitation.
+
+---
+
+# 10. STRICT AUTHORIZATION BOUNDARIES
+
+This is critical.
+
+The following are NOT authorized by this execution:
+
+- Applying migrations to live Supabase.
+- Creating or modifying live Supabase database objects.
+- Changing live database roles or privileges.
+- Creating or modifying live Storage buckets and policies.
+- Uploading real user documents to live Storage.
+- Deleting live database or Storage data.
+- Modifying production authentication settings.
+- Generating or changing production signing keys.
+- Accessing or exposing production credentials.
+- Deploying to production.
+- Modifying unrelated repositories.
+- Modifying other OpenCode installations.
+
+You may prepare implementation code, local migrations, test infrastructure and documented execution instructions.
+
+Any action that creates persistent external changes requires separate explicit user approval.
+
+Never interpret this master prompt as approval for live Supabase modification.
+
+Do not create or populate .env automatically.
+
+Use .env.example for documentation and placeholder configuration.
+
+Never print real secrets in reports, logs or terminal summaries.
+
+---
+
+# 11. FINAL EXECUTION INSTRUCTION
+
+Start by inspecting the project and understanding the complete existing implementation.
+
+Then execute:
+
+TASK 3 → TASK 4 → TASK 5 → TASK 6 → TASK 7 → TASK 8 → TASK 9.
+
+Do not ask the user to provide a separate prompt between tasks.
+
+Use the existing OpenCode agents, skills and available MCP integrations intelligently.
+
+Fix implementation defects automatically when safe.
+
+Do not stop merely because a task has a manageable limitation.
+
+Record limitations accurately in report.txt and continue with independent work.
+
+Respect dependencies and never fake a completed feature.
+
+After Task 9:
+- Run the full available regression suite.
+- Perform the final security review.
+- Verify cross-task integration.
+- Update all relevant documentation.
+- Complete report.txt.
+- Provide a concise final terminal summary.
+
+The final response must include:
+1. Tasks completed.
+2. Tasks partially completed or blocked.
+3. Total test results.
+4. Lint and type-check results.
+5. Major files and modules created.
+6. Important limitations.
+7. Supabase/live-operation status.
+8. Security review outcome.
+9. Exact next recommended task.
+
+STOP after evaluating Task 9.
+
+Do not begin Task 10, frontend development or deployment.
+
+Your priority is correctness, security, reliability and maintainability.
+
+Execute the authorized work thoroughly. Do not sacrifice quality for speed.
