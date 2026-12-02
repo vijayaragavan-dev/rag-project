@@ -88,6 +88,4 @@ npm audit
 
 Secrets are never committed. The service-role-equivalent Supabase secret key, Gemini key, database URLs, and JWT secrets stay server-side. Supabase JS in the browser is used for authentication only; the browser never connects directly to PostgreSQL or Storage.
 
-## Status
 
-All Tasks 1–14 are implemented and locally verified. Live Supabase and real Gemini behavior remain unverified and require explicit authorization.
